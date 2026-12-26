@@ -1,0 +1,49 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { CATEGORIES } from '../src/categories.js';
+import { PUZZLES, START } from '../src/puzzles.js';
+import { LISTS, norm, today, puzzleFor, cardsFor, matchGroup, judge, score, rareAnswers } from '../src/game.js';
+
+test('category lists have no repeats, and the closed ones are complete', () => {
+  for (const [id, l] of Object.entries(LISTS)) assert.equal(new Set(l.map(e => e.key)).size, l.length, `${id} repeats a name`);
+  const size = id => new Set(LISTS[id].map(e => e.name)).size;
+  assert.deepEqual(['presidents', 'capitals', 'states', 'constellations', 'elements', 'nfl', 'greek', 'nato'].map(size), [40, 50, 50, 88, 118, 32, 24, 26]);
+});
+
+test('every puzzle has 12 different cards and exactly one solution', () => {
+  PUZZLES.forEach((p, n) => {
+    const ids = Object.keys(p), cards = Object.values(p).flat();
+    assert.equal(ids.length, 3); assert.equal(new Set(cards.map(norm)).size, 12, `puzzle ${n + 1}`);
+    for (const id of ids) { assert.ok(CATEGORIES[id], id); for (const c of p[id]) assert.ok(LISTS[id].some(e => e.name === c), `${c} is not in ${id}`); }
+    const fits = cards.map(c => ids.map((id, i) => LISTS[id].some(e => e.key === norm(c)) ? i : -1).filter(i => i >= 0));
+    const room = [4, 4, 4];
+    const count = k => k === 12 ? 1 : fits[k].reduce((s, i) => { if (!room[i]) return s; room[i]--; const r = count(k + 1); room[i]++; return s + r; }, 0);
+    assert.equal(count(0), 1, `puzzle ${n + 1} has ${count(0)} solutions`);
+  });
+});
+
+test('days roll over at midnight in Denver', () => {
+  assert.equal(today(new Date(`${START}T07:00:00Z`)), 1);
+  assert.equal(today(new Date('2026-12-27T06:59:00Z')), 1);
+  assert.equal(today(new Date('2026-12-27T07:01:00Z')), 2);
+  assert.deepEqual(puzzleFor(1), puzzleFor(1 + PUZZLES.length));
+});
+
+test('groups and answers are judged', () => {
+  const day = 1, i = puzzleFor(day).findIndex(g => g.id === 'presidents');
+  assert.equal(matchGroup(day, [...puzzleFor(day)[i].cards].reverse()), i);
+  assert.equal(matchGroup(day, cardsFor(day).slice(0, 3)), -1);
+  assert.equal(judge(day, i, 'james k. polk').name, 'Polk');
+  assert.equal(judge(day, i, 'Millard Filmore').name ?? judge(day, i, 'Filmore').name, 'Fillmore');
+  assert.equal(judge(day, i, 'Martin Van Buren').name, 'Van Buren');
+  assert.match(judge(day, i, 'Andrew Jackson').error, /already/);
+  assert.match(judge(day, i, 'Franklin').error, /Not on/);
+  assert.match(judge(day, i, ' ').error, /Type/);
+  for (let d = 1; d <= PUZZLES.length; d++) for (let g = 0; g < 3; g++) for (const r of rareAnswers(d, g)) assert.ok(!judge(d, g, r).error, r);
+});
+
+test('scores use estimates first, then real answers', () => {
+  assert.equal(score(4, 5, 10).points, 100);
+  assert.equal(score(4, 50, 100).points, 10);
+  assert.equal(score(0, 0, 100).points, 100);
+});

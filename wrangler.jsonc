@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "fifth-member",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public" },
+  // No database_id on purpose: Cloudflare creates the database on the first deploy.
+  "d1_databases": [{ "binding": "DB" }],
+  "observability": { "enabled": true }
+}

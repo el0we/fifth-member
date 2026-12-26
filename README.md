@@ -1,0 +1,43 @@
+# Fifth Member
+
+A daily puzzle. Sort 12 names into three bands of four, then name a fifth member of each. Rarer answers score more.
+
+## Put it online
+
+1. In the Cloudflare dashboard, open **Workers & Pages**, choose **Create application**, then **GitHub**, and pick this repo.
+2. Keep the project name `fifth-member`. It has to match `name` in `wrangler.jsonc`.
+3. Leave the build command empty, or use `npm test` so a broken puzzle can't go live. The deploy command is `npx wrangler deploy`.
+4. Choose **Save and Deploy**.
+
+The database is created on the first deploy, and the game creates its own tables. Every push to `main` then goes live.
+
+## Run it on your computer
+
+```
+npm install
+npm run dev
+npm test
+```
+
+## Add a puzzle
+
+Append a line to `src/puzzles.js`: three categories, four names each. Run `npm test`, which fails if a puzzle has more than one solution. Add new puzzles to the end, because reordering them changes today's puzzle. After the last one, the game starts over from the first.
+
+Categories and their answers are in `src/categories.js`. The gods and car brands lists are open-ended, so add any valid answers players report.
+
+## How scoring works
+
+- Sorting starts at 100. A wrong band costs 20 and a hint costs 40.
+- A fifth member scores 10, 30, 50, 75 or 100.
+- Scores use the estimated tiers until 30 people have answered that group that day. After that, they use the share of earlier players who gave the same answer. The threshold is `MIN_ANSWERS` in `src/game.js`.
+- A player's first valid answer is final. Its score doesn't change later.
+
+## What is stored
+
+Each valid answer, with a random ID kept in the player's browser. No names, emails or IP addresses.
+
+## Known limits
+
+- The timer and sorting score run in the browser, so a determined player could cheat. Fix this before adding a leaderboard.
+- There is no rate limiting yet, so someone could skew the answer counts. Add a Cloudflare rate limiting rule on `/api/*` before promoting the game widely.
+- Streaks are kept per device.
