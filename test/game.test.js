@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CATEGORIES } from '../src/categories.js';
 import { PUZZLES, START } from '../src/puzzles.js';
+import { problems, solutions, generate } from '../src/make.js';
 import { LISTS, norm, today, puzzleFor, cardsFor, matchGroup, judge, score, rareAnswers } from '../src/game.js';
 
 test('category lists have no repeats, and the closed ones are complete', () => {
@@ -15,10 +16,7 @@ test('every puzzle has 12 different cards and exactly one solution', () => {
     const ids = Object.keys(p), cards = Object.values(p).flat();
     assert.equal(ids.length, 3); assert.equal(new Set(cards.map(norm)).size, 12, `puzzle ${n + 1}`);
     for (const id of ids) { assert.ok(CATEGORIES[id], id); for (const c of p[id]) assert.ok(LISTS[id].some(e => e.name === c), `${c} is not in ${id}`); }
-    const fits = cards.map(c => ids.map((id, i) => LISTS[id].some(e => e.key === norm(c)) ? i : -1).filter(i => i >= 0));
-    const room = [4, 4, 4];
-    const count = k => k === 12 ? 1 : fits[k].reduce((s, i) => { if (!room[i]) return s; room[i]--; const r = count(k + 1); room[i]++; return s + r; }, 0);
-    assert.equal(count(0), 1, `puzzle ${n + 1} has ${count(0)} solutions`);
+    assert.deepEqual(problems(ids.map(id => CATEGORIES[id]), Object.values(p)), [], `puzzle ${n + 1}`);
   });
 });
 
@@ -46,4 +44,10 @@ test('scores use estimates first, then real answers', () => {
   assert.equal(score(4, 5, 10).points, 100);
   assert.equal(score(4, 50, 100).points, 10);
   assert.equal(score(0, 0, 100).points, 100);
+});
+
+test('the maker spots ambiguous puzzles and builds valid ones', () => {
+  const t = ['nato', 'greek', 'states'].map(i => CATEGORIES[i]);
+  assert.equal(solutions(t, [['Golf', 'Echo', 'Kilo', 'Delta'], ['Beta', 'Sigma', 'Omicron', 'Alpha'], ['Ohio', 'Utah', 'Maine', 'Iowa']]), 2);
+  for (let i = 0; i < 20; i++) { const g = generate(CATEGORIES, ['', 'romans', ''], 60); assert.equal(g.ids[1], 'romans'); assert.deepEqual(problems(g.ids.map(x => CATEGORIES[x]), g.groups), []); }
 });

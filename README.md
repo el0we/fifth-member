@@ -25,6 +25,10 @@ Append a line to `src/puzzles.js`: three categories, four names each. Run `npm t
 
 Categories and their answers are in `src/categories.js`. The gods and car brands lists are open-ended, so add any valid answers players report.
 
+### Puzzle maker
+
+`maker.html` and `maker/app.js` are a private authoring page that runs as a Claude artifact. It is not part of the public site. It builds puzzles with the same code the tests use (`src/make.js`), and Claude can write new topic lists there. Check those lists before using them.
+
 ## How scoring works
 
 - Sorting starts at 100. A wrong band costs 20 and a hint costs 40.
