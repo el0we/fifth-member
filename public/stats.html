@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Fifth Member stats</title><link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff8e6,#1f1510);--ink:light-dark(#1f1510,#fdeccb);--line:light-dark(#1f151033,#fdeccb33)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
+header{background:#f7bd32;color:#1f1510;padding:20px 16px}header>*,main{max-width:960px;margin-inline:auto!important}main{padding:8px 16px 48px}
+h1,h2,.key b{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.05}h1{font-size:36px}h2{font-size:26px;margin:36px 0 8px}h3{font-size:17px;margin:20px 0 4px}p{margin:0 0 10px;max-width:68ch}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px;margin-top:16px}.key b{display:block;font-size:40px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}th{font-size:14px}th:first-child,td:first-child{text-align:left;white-space:normal}
+#days td{white-space:nowrap}
+.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:0 28px}
+select{font:600 16px Figtree,system-ui,sans-serif;min-height:44px;padding:0 10px;border-radius:8px;border:2px solid var(--ink);background:var(--bg);color:var(--ink)}:focus-visible{outline:3px solid #7fa8f5;outline-offset:2px}
+</style></head><body>
+<header><h1>Fifth Member stats</h1><p id="state" role="status">Loading…</p><div class="keys" id="keys"></div></header>
+<main id="main" hidden>
+<h2>Rejected answers</h2><p>What players typed that the game refused, over the last 30 days. Look here for missing answers and common misspellings.</p><div id="rejects"></div>
+<h2>One day</h2><label>Puzzle <select id="day"></select></label><p id="quits" style="margin-top:12px"></p><div class="groups" id="groups"></div>
+<h2>Every day</h2><p>Scores, wrong bands and hints are averages for players who finished. “No fifth” is the share of bands where time ran out or the player passed.</p><div class="scroll" id="days"></div>
+</main>
+<script type="module">
+const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '–', num = (v, d = 1) => v === null || v === undefined ? '–' : Number(v).toFixed(d);
+let D;
+const date = d => new Date(Date.parse(D.start) + (d - 1) * 864e5).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
+const table = (heads, rows, none) => rows.length ? `<table><thead><tr>${heads.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>` : `<p>${none}</p>`;
+async function load(day) {
+  let r;
+  try { r = await fetch('/stats/data' + (day ? `?day=${day}` : '')); if (!r.ok) throw r; D = await r.json(); }
+  catch (e) { $('state').textContent = e.status === 403 ? 'This page is locked. Sign in through Cloudflare Access, or finish setting it up using the README.' : 'Couldn’t load the stats. Reload to try again.'; return; }
+  const now = D.days.find(d => d.day === D.today) ?? { started: 0, finished: 0 }, left = D.repeats - D.today;
+  $('state').textContent = left > 0 ? `Puzzle ${D.today} is live. Puzzles start repeating ${left === 1 ? 'tomorrow' : `in ${left} days`}${left < 7 ? ', so add more soon' : ''}.` : 'Puzzles are now repeating. Add new ones.';
+  $('keys').innerHTML = [[now.started, 'started today'], [now.finished, 'finished today'], [D.people, 'players in total'], [pct(D.next.back, D.next.players), `of ${D.next.players} new players came back the next day`], [pct(D.week.back, D.week.players), `of ${D.week.players} came back within a week`]].map(([n, l]) => `<div class="key"><b>${n}</b>${l}</div>`).join('');
+  $('rejects').innerHTML = table(['Answer', 'Topic', 'Times'], D.rejects.map(r => [r.answer, r.topic, r.n]), 'None yet.');
+  $('day').innerHTML = Array.from({ length: D.today }, (_, i) => D.today - i).map(d => `<option value="${d}"${d === D.day ? ' selected' : ''}>${d}, ${date(d)}</option>`).join('');
+  const q = D.quits, open = q.reduce((a, b) => a + b, 0);
+  $('quits').textContent = open ? `${open} started but ${D.day === D.today ? 'haven’t finished yet' : 'didn’t finish'}: ${['before the first band', 'after one band', 'after two bands', 'on the last fifth member'].map((l, i) => q[i] ? `${q[i]} ${l}` : '').filter(Boolean).join(', ')}.` : 'Everyone who started has finished.';
+  if (!D.days.some(d => d.day === D.day)) $('quits').textContent = 'No tracked plays on this day.';
+  $('groups').innerHTML = D.groups.map(g => { const n = g.answers.reduce((a, b) => a + b.n, 0); return `<div><h3>${esc(g.name)}</h3><p>${esc(g.cards.join(', '))}</p>${table(['Fifth', 'Share', 'Estimate'], g.answers.map(a => [a.answer, `${pct(a.n, n)} (${a.n})`, a.estimate ?? '–']), 'No answers yet.')}</div>`; }).join('');
+  $('days').innerHTML = table(['Day', 'Started', 'Finished', 'Score', 'Wrong bands', 'Hints', 'No fifth'], D.days.map(d => [`${d.day}, ${date(d.day)}`, d.started, `${d.finished} (${pct(d.finished, d.started)})`, num(d.score, 0), num(d.wrong), num(d.hints), pct(d.timeouts + d.passes, d.bands)]), 'No plays yet.');
+  $('main').hidden = false;
+}
+$('day').onchange = e => load(e.target.value);
+load();
+</script></body></html>

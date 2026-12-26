@@ -1,4 +1,6 @@
 import { today, puzzleFor, cardsFor, matchGroup, judge, score, rareAnswers } from './game.js';
+import { TABLES, saveProgress, saveReject, cleanUp, report } from './stats.js';
+import { allowed } from './access.js';
 
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } });
 const fail = (error, status = 400) => json({ error }, status);
@@ -7,6 +9,7 @@ let ready; // create the tables once per running copy of the Worker
 const setup = db => ready ??= db.batch([
   db.prepare('CREATE TABLE IF NOT EXISTS picks (day INTEGER, grp INTEGER, player TEXT, answer TEXT, tier INTEGER, points INTEGER, PRIMARY KEY (day, grp, player)) WITHOUT ROWID'),
   db.prepare('CREATE TABLE IF NOT EXISTS counts (day INTEGER, grp INTEGER, answer TEXT, n INTEGER, PRIMARY KEY (day, grp, answer)) WITHOUT ROWID'),
+  ...TABLES.map(t => db.prepare(t)),
 ]).catch(e => { ready = undefined; throw e; });
 
 // A player's first valid answer is the one that counts.
@@ -24,7 +27,18 @@ async function record(db, day, group, player, pick) {
   return put.meta.changes ? { name: pick.name, ...s } : mine();
 }
 
-async function api(request, env, path) {
+// Statistics never hold up or break the game.
+const quietly = (env, ctx, work) => ctx.waitUntil(setup(env.DB).then(work).catch(e => console.error('Statistics not saved:', e)));
+const isPlayer = p => typeof p === 'string' && /^[\w-]{8,64}$/.test(p);
+
+async function stats(request, env, params) {
+  if (!await allowed(request, env)) return fail('Sign in to see this.', 403);
+  await setup(env.DB);
+  const now = today(), day = Number(params.get('day') ?? now);
+  return Number.isInteger(day) && day >= 1 && day <= now ? json(await report(env.DB, now, day)) : fail('No such day');
+}
+
+async function api(request, env, ctx, path) {
   const now = today();
   if (request.method === 'GET' && path === 'puzzle') return json({ day: now, cards: cardsFor(now) });
   if (request.method !== 'POST') return fail('Not found', 404);
@@ -46,11 +60,19 @@ async function api(request, env, path) {
     const i = groups.findIndex((_, g) => !solved.includes(g));
     return i < 0 ? fail('Nothing left to show') : json(reveal(i));
   }
+  if (path === 'progress') {
+    if (!isPlayer(b.player)) return fail('Bad request');
+    quietly(env, ctx, () => saveProgress(env.DB, day, b.player, b));
+    return json({ ok: true });
+  }
   if (path === 'recap') return json(groups.map((g, i) => ({ name: g.name, rare: rareAnswers(day, i) })));
   if (path === 'fifth') {
-    if (!groups[b.group] || !/^[\w-]{8,64}$/.test(b.player ?? '')) return fail('Bad request');
+    if (!groups[b.group] || !isPlayer(b.player)) return fail('Bad request');
     const pick = judge(day, b.group, b.answer ?? '');
-    if (pick.error) return json({ ok: false, message: pick.error });
+    if (pick.error) {
+      if (pick.rejected) quietly(env, ctx, () => saveReject(env.DB, day, groups[b.group].id, b.answer));
+      return json({ ok: false, message: pick.error });
+    }
     try {
       return json({ ok: true, ...await record(env.DB, day, b.group, b.player, pick) });
     } catch (e) {
@@ -62,8 +84,14 @@ async function api(request, env, path) {
 }
 
 export default {
-  async fetch(request, env) {
-    const { pathname } = new URL(request.url);
-    return pathname.startsWith('/api/') ? api(request, env, pathname.slice(5)) : new Response('Not found', { status: 404 });
+  async fetch(request, env, ctx) {
+    const { pathname, searchParams } = new URL(request.url);
+    if (pathname === '/stats/data') return stats(request, env, searchParams);
+    return pathname.startsWith('/api/') ? api(request, env, ctx, pathname.slice(5)) : new Response('Not found', { status: 404 });
+  },
+  // Once a day, delete old rejected answers.
+  async scheduled(event, env) {
+    await setup(env.DB);
+    await cleanUp(env.DB, today());
   },
 };

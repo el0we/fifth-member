@@ -6,5 +6,11 @@
   "assets": { "directory": "./public" },
   // No database_id on purpose: Cloudflare creates the database on the first deploy.
   "d1_databases": [{ "binding": "DB" }],
+  "workers_dev": true,
+  "preview_urls": false,
+  // Deletes old rejected answers every morning.
+  "triggers": { "crons": ["0 10 * * *"] },
+  // Who can open /stats is set in Cloudflare Access. These two are not secret. While they are empty, /stats stays locked.
+  "vars": { "ACCESS_TEAM_URL": "", "ACCESS_AUD": "" },
   "observability": { "enabled": true }
 }

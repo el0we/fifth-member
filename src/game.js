@@ -74,7 +74,7 @@ export function judge(day, group, text) {
   }
   const names = new Set(hits.map(e => e.name));
   if (names.size === 1) return accept(hits[0]);
-  return { error: names.size ? 'Close. Check the spelling.' : 'Not on our list. Try another.' };
+  return { error: names.size ? 'Close. Check the spelling.' : 'Not on our list. Try another.', rejected: true };
 }
 
 // same = earlier players who gave this answer, total = all earlier answers for the group.
