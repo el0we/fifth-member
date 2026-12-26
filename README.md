@@ -40,8 +40,8 @@ Categories and their answers are in `src/categories.js`. The gods and car brands
 
 `/stats` shows players, finish and return rates, puzzle difficulty, popular answers and rejected answers. It stays locked until Cloudflare Access is set up:
 
-1. In Cloudflare, open **Zero Trust**, then **Access > Applications**, and add a **self-hosted** application.
-2. Set its domain to `fifth-member.apps-2ec.workers.dev` and its path to `stats`.
+1. In Cloudflare, open **Zero Trust > Access controls > Applications**, choose **Create new application**, then **Self-hosted and private**.
+2. Add a public hostname: domain `fifth-member.apps-2ec.workers.dev`, path `stats`.
 3. Add an Allow policy with your own email address only.
 4. Copy the application's **AUD tag** into `ACCESS_AUD` in `wrangler.jsonc`, and your team address (`https://<team>.cloudflareaccess.com`, no slash at the end) into `ACCESS_TEAM_URL`. Push.
 
