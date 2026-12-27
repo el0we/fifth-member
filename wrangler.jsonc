@@ -7,6 +7,8 @@
   // No database_id on purpose: Cloudflare creates the database on the first deploy.
   "d1_databases": [{ "binding": "DB" }],
   "routes": [
+    { "pattern": "playofakind.com", "custom_domain": true },
+    { "pattern": "www.playofakind.com", "custom_domain": true },
     { "pattern": "ofakind.elowe.co", "custom_domain": true },
     { "pattern": "fifthmember.elowe.co", "custom_domain": true } // the old address
   ],
