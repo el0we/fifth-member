@@ -10,7 +10,7 @@ import { LISTS, norm, today, puzzleFor, cardsFor, matchGroup, judge, score, rare
 test('category lists have no repeats, and the closed ones are complete', () => {
   for (const [id, l] of Object.entries(LISTS)) assert.equal(new Set(l.map(e => e.key)).size, l.length, `${id} repeats a name`);
   const size = id => new Set(LISTS[id].map(e => e.name)).size;
-  assert.deepEqual(['presidents', 'capitals', 'states', 'constellations', 'elements', 'nfl', 'greek', 'nato', 'parks', 'nhl', 'nba', 'bible'].map(size), [40, 50, 50, 88, 118, 32, 24, 26, 64, 32, 30, 62]);
+  assert.deepEqual(['presidents', 'capitals', 'states', 'constellations', 'elements', 'nfl', 'greek', 'nato', 'parks', 'nhl', 'nba'].map(size), [40, 50, 50, 88, 118, 32, 24, 26, 64, 32, 30]);
 });
 
 test('every puzzle has 12 different cards and exactly one solution', () => {
@@ -45,8 +45,10 @@ test('groups and answers are judged', () => {
 test('extra words around an answer are fine', () => {
   const ask = (id, text) => { const d = PUZZLES.findIndex(p => p[id]) + 1; return judge(d, puzzleFor(d).findIndex(g => g.id === id), text).name; };
   assert.equal(ask('parks', 'Zion National Park'), 'Zion');
-  assert.equal(ask('bible', 'Book of Ruth'), 'Ruth');
-  assert.equal(ask('nhl', 'Utah Mammoth'), 'Mammoth');
+  assert.equal(ask('painters', 'Vincent van Gogh'), 'Van Gogh');
+  assert.equal(ask('nhl', 'Boston Bruins'), 'Bruins');
+  assert.equal(ask('bones', 'Frontal bone'), 'Frontal');
+  assert.equal(ask('composers', 'Antonin Dvorak'), 'Dvořák');
 });
 
 test('scores use estimates first, then real answers', () => {
