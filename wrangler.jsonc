@@ -10,7 +10,7 @@
     { "pattern": "playofakind.com", "custom_domain": true },
     { "pattern": "www.playofakind.com", "custom_domain": true },
     { "pattern": "ofakind.elowe.co", "custom_domain": true },
-    { "pattern": "fifthmember.elowe.co", "custom_domain": true } // the old address
+    { "pattern": "fifthmember.elowe.co", "custom_domain": true } // these two are old addresses that forward
   ],
   "workers_dev": false,
   "preview_urls": false,

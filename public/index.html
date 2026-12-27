@@ -2,18 +2,26 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Of a Kind</title>
+<link rel="canonical" href="https://playofakind.com/">
 <script>
-// The old address sends players to the new one, with their streak and today's game. The part after # never reaches a server.
-if (location.hostname === 'fifthmember.elowe.co') {
-  var m = {};
-  try { ['player', 'game', 'history', 'seen'].forEach(function (k) { var v = localStorage.getItem(k); if (v) m[k] = JSON.parse(v); }); } catch (e) {}
-  location.replace('https://ofakind.elowe.co/#m=' + encodeURIComponent(JSON.stringify(m)));
-}
+// Old addresses send players to the new one with everything saved in their browser. The part after # never reaches a server.
+(function () {
+  var h = location.hostname, main = 'https://playofakind.com/', m = {}, sent;
+  if (h === 'www.playofakind.com') return location.replace(main + location.hash);
+  if (h !== 'ofakind.elowe.co' && h !== 'fifthmember.elowe.co') return;
+  try { ['player', 'game', 'history', 'seen', 'ones', 'marks', 'linked', 'pastScores'].forEach(function (k) { var v = localStorage.getItem(k); if (v) m[k] = JSON.parse(v); }); } catch (e) {}
+  // The oldest address goes through the second one, which may have newer results.
+  if (h === 'fifthmember.elowe.co') return location.replace('https://ofakind.elowe.co/#m=' + encodeURIComponent(JSON.stringify(m)));
+  try { if (location.hash.slice(0, 3) === '#m=' && !m.history) { sent = JSON.parse(decodeURIComponent(location.hash.slice(3))); if (new URL(document.referrer).hostname === 'fifthmember.elowe.co') m = sent; } } catch (e) {}
+  if (location.hash.slice(0, 3) === '#s=') m.link = location.hash.slice(3);
+  location.replace(main + '#m=' + encodeURIComponent(JSON.stringify(m)));
+})();
 </script>
 <meta name="description" content="A daily puzzle. Find four of a kind, then add one of a kind.">
+<meta property="og:url" content="https://playofakind.com/">
 <meta property="og:title" content="Of a Kind">
 <meta property="og:description" content="Find four of a kind, then add one of a kind. A new puzzle every day.">
-<meta property="og:image" content="https://ofakind.elowe.co/share.png">
+<meta property="og:image" content="https://playofakind.com/share.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ff5533">
 <link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="manifest" href="/site.webmanifest">

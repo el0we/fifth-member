@@ -1,6 +1,6 @@
 # Of a Kind
 
-Live at https://ofakind.elowe.co. The game used to be called Fifth Member. The repo, the Worker and its database keep the name `fifth-member`, because renaming the Worker would start a new, empty database. `fifthmember.elowe.co` forwards to the new address and brings each player's streak along.
+Live at https://playofakind.com. The old addresses, `ofakind.elowe.co` and `fifthmember.elowe.co`, forward there and bring each player's saved results along, so keep them connected. The game used to be called Fifth Member. The repo, the Worker and its database keep the name `fifth-member`, because renaming the Worker would start a new, empty database. `fifthmember.elowe.co` forwards to the new address and brings each player's streak along.
 
 A daily puzzle. Sort 16 names into four groups of four. Each match starts a 30-second clock to name a fifth. Rarer answers score more.
 
@@ -61,7 +61,7 @@ Players can open any earlier day from the menu. Those games send `past: true`: t
 `/stats` shows players, finish and return rates, puzzle difficulty, popular answers, rejected answers and player feedback. Only people allowed by the `fifthmember` application in Cloudflare Access can open it. To set that up again:
 
 1. In Cloudflare, open **Zero Trust > Access controls > Applications**, choose **Create new application**, then **Self-hosted and private**.
-2. Add a public hostname: domain `ofakind.elowe.co`, path `stats`.
+2. Add a public hostname: domain `playofakind.com`, path `stats`.
 3. Add an Allow policy with your own email address only.
 4. Copy the application's **AUD tag** into `ACCESS_AUD` in `wrangler.jsonc`, and your team address (`https://<team>.cloudflareaccess.com`, no slash at the end) into `ACCESS_TEAM_URL`. Push.
 

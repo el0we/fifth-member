@@ -8,23 +8,29 @@ const $ = id => document.getElementById(id), slots = [...document.querySelectorA
 // Saved on this device only. The game still works if storage is blocked.
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
-// Players who came from the old address bring their streak and today's game with them.
+// Players sent here by the old address bring their results. Anything already saved here wins.
+let carried; // a saved streak link that was opened at the old address
 if (location.hash.startsWith('#m=')) {
   try {
     const m = JSON.parse(decodeURIComponent(location.hash.slice(3)));
-    if (new URL(document.referrer).hostname === 'fifthmember.elowe.co' && !Object.keys(load('history', {})).length && !load('game', null)?.began) {
-      if (/^[\w-]{8,64}$/.test(m.player)) save('player', m.player);
-      if (Object.entries(m.history ?? {}).every(([d, n]) => d > 0 && Number.isFinite(n))) save('history', m.history ?? {});
-      if (m.game?.day && ['cards', 'sel', 'solved', 'tried'].every(k => Array.isArray(m.game[k]))) save('game', m.game);
+    if (new URL(document.referrer).hostname === 'ofakind.elowe.co') {
+      const none = !Object.keys(load('history', {})).length && !load('linked', 0), isDays = o => Object.entries(o ?? {}).every(([d, n]) => d > 0 && Number.isFinite(n));
+      if (none && /^[\w-]{8,64}$/.test(m.player)) { save('player', m.player); if (m.linked) save('linked', 1); }
+      const here = load('history', {});
+      for (const k of ['ones', 'marks', 'history', 'pastScores']) {
+        if (isDays(m[k])) save(k, { ...Object.fromEntries(Object.entries(m[k] ?? {}).filter(([d]) => k === 'pastScores' || here[d] === undefined)), ...load(k, {}) });
+      }
+      if (!load('game', null)?.began && m.game?.day && ['cards', 'sel', 'solved', 'tried'].every(k => Array.isArray(m.game[k]))) save('game', m.game);
       if (m.seen) save('seen', 1);
+      carried = /^[\w-]{8,64}$/.test(m.link) ? m.link : undefined;
     }
   } catch {}
   history.replaceState(null, '', location.pathname);
 }
 // A saved streak's private link. The part after # never reaches a server log.
-const incoming = location.hash.match(/^#s=([\w-]{8,64})$/)?.[1];
+const incoming = location.hash.match(/^#s=([\w-]{8,64})$/)?.[1] ?? carried;
 if (location.hash.startsWith('#s=')) history.replaceState(null, '', location.pathname);
-addEventListener('hashchange', () => { if (location.hash.startsWith('#s=')) location.reload(); });
+addEventListener('hashchange', () => { if (/^#[sm]=/.test(location.hash)) location.reload(); });
 const player = load('player', null) ?? crypto.randomUUID();
 save('player', player);
 
