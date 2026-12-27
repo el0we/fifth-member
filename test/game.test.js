@@ -8,7 +8,7 @@ import { LISTS, norm, today, puzzleFor, cardsFor, matchGroup, judge, score, rare
 test('category lists have no repeats, and the closed ones are complete', () => {
   for (const [id, l] of Object.entries(LISTS)) assert.equal(new Set(l.map(e => e.key)).size, l.length, `${id} repeats a name`);
   const size = id => new Set(LISTS[id].map(e => e.name)).size;
-  assert.deepEqual(['presidents', 'capitals', 'states', 'constellations', 'elements', 'nfl', 'greek', 'nato'].map(size), [40, 50, 50, 88, 118, 32, 24, 26]);
+  assert.deepEqual(['presidents', 'capitals', 'states', 'constellations', 'elements', 'nfl', 'greek', 'nato', 'parks', 'nhl', 'nba', 'bible'].map(size), [40, 50, 50, 88, 118, 32, 24, 26, 64, 32, 30, 62]);
 });
 
 test('every puzzle has 12 different cards and exactly one solution', () => {
@@ -38,6 +38,13 @@ test('groups and answers are judged', () => {
   assert.match(judge(day, i, 'Franklin').error, /Not on/);
   assert.match(judge(day, i, ' ').error, /Type/);
   for (let d = 1; d <= PUZZLES.length; d++) for (let g = 0; g < 3; g++) for (const r of rareAnswers(d, g)) assert.ok(!judge(d, g, r).error, r);
+});
+
+test('extra words around an answer are fine', () => {
+  const ask = (id, text) => { const d = PUZZLES.findIndex(p => p[id]) + 1; return judge(d, puzzleFor(d).findIndex(g => g.id === id), text).name; };
+  assert.equal(ask('parks', 'Zion National Park'), 'Zion');
+  assert.equal(ask('bible', 'Book of Ruth'), 'Ruth');
+  assert.equal(ask('nhl', 'Utah Mammoth'), 'Mammoth');
 });
 
 test('scores use estimates first, then real answers', () => {

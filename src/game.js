@@ -51,6 +51,8 @@ function distance(a, b) {
 // Returns { name, tier } or { error }.
 export function judge(day, group, text) {
   text = String(text).trim().slice(0, 60);
+  const extra = CATEGORIES[puzzleFor(day)[group].id].drop;
+  if (extra) text = text.replace(extra, '');
   const key = norm(text);
   if (!key) return { error: 'Type an answer first.' };
   const { id } = puzzleFor(day)[group], list = LISTS[id];
