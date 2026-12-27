@@ -129,13 +129,13 @@ function finish(pick) {
 // Whatever is typed when the clock runs out still counts if it's valid.
 async function timeUp() {
   clearInterval(timer);
-  if ($('ans').value.trim()) await lock(() => {});
+  if ($('ans').value.trim()) await lock(() => {}, true);
   if (S.phase === 'ask') { S.n.timeouts++; finish(null); }
 }
 
 function solve(g) {
   S.solved.push({ ...g, pick: null }); S.sel = []; S.say = ''; S.phase = 'ask'; S.ends = Date.now() + SECONDS * 1000;
-  $('ans').value = ''; $('msg').textContent = ''; draw(); $('ans').focus(); scrollTo(0, 0); tick();
+  $('ans').value = ''; $('msg').textContent = ''; maybe = null; draw(); $('ans').focus(); scrollTo(0, 0); tick();
 }
 
 // One request at a time; a failed one costs the player nothing.
@@ -170,11 +170,27 @@ $('submit').onclick = () => {
     S.tried.push(key); S.n.wrong++; S.sort = Math.max(0, S.sort - 20); say(`Not four of a kind. Sorting score: ${S.sort}`); report();
   }, say);
 };
-const lock = show => send(async () => {
-  const r = await api('fifth', { group: last().group, answer: $('ans').value, player });
-  if (r.ok) finish({ name: r.name, tier: r.tier, points: r.points }); else show(r.message);
-}, show);
-$('form').onsubmit = e => { e.preventDefault(); if (S.phase === 'ask') lock(t => { $('msg').textContent = t; $('ans').select(); }); };
+const lock = (show, late) => send(async () => {
+  const r = await api('fifth', { group: last().group, answer: $('ans').value, late, player });
+  if (r.ok) finish({ name: r.name, tier: r.tier, points: r.points }); else show(r);
+}, message => show({ message }));
+// Close but not certain: offer the names. Pressing Enter again on the same text takes the first one.
+let maybe = null;
+function answer(r) {
+  if (r.maybe?.length) {
+    maybe = { typed: $('ans').value, names: r.maybe };
+    $('msg').innerHTML = `Did you mean ${r.maybe.map(n => `<button type="button" data-name="${esc(n)}">${esc(n)}?</button>`).join('')}`;
+    $('ans').focus({ preventScroll: true });
+  } else { maybe = null; $('msg').textContent = r.message; $('ans').select(); }
+}
+$('msg').onclick = e => { const n = e.target.dataset.name; if (n && S.phase === 'ask') { $('ans').value = n; lock(answer); } };
+$('ans').oninput = () => { if (maybe && $('ans').value !== maybe.typed) { maybe = null; $('msg').textContent = ''; } };
+$('form').onsubmit = e => {
+  e.preventDefault();
+  if (S.phase !== 'ask') return;
+  if (maybe?.typed === $('ans').value) $('ans').value = maybe.names[0];
+  lock(answer);
+};
 $('nudge').onclick = () => { if (S.phase === 'ask') send(async () => { last().clue = (await api('clue', { group: last().group })).clue; draw(); $('ans').focus({ preventScroll: true }); }, t => $('msg').textContent = t); };
 $('pass').onclick = () => { if (!busy) { S.n.passes++; finish(null); } };
 // The last four need no sorting, so their clock starts by itself. Otherwise there'd be time to look up an answer.

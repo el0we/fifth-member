@@ -1,3 +1,4 @@
+import { closest } from './spell.js';
 import { CATEGORIES } from './categories.js';
 import { PUZZLES, THREES, TRIALS, START, TIME_ZONE } from './puzzles.js';
 
@@ -38,18 +39,9 @@ export function matchGroup(day, names) {
   return want.size === 4 ? puzzleFor(day).findIndex(g => g.cards.every(c => want.has(c))) : -1;
 }
 
-function distance(a, b) {
-  let p = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) {
-    const q = [i];
-    for (let j = 1; j <= b.length; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1]));
-    p = q;
-  }
-  return p[b.length];
-}
-
-// Returns { name, tier } or { error }.
-export function judge(day, group, text) {
+// Returns { name, tier } or { error }, with maybe: [names] when it's close but not certain.
+// late: the clock ran out, so there's no time to ask and a clear best guess counts.
+export function judge(day, group, text, late = false) {
   text = String(text).trim().slice(0, 60);
   const extra = CATEGORIES[puzzleFor(day)[group].id].drop;
   if (extra) text = text.replace(extra, '');
@@ -68,15 +60,13 @@ export function judge(day, group, text) {
       if (hit) return accept(hit);
     }
   }
-  const limit = key.length >= 8 ? 2 : key.length >= 5 ? 1 : 0;
-  let best = limit, hits = [];
-  if (limit) for (const e of list) {
-    const d = distance(key, e.key);
-    if (d < best) { best = d; hits = [e]; } else if (d === best) hits.push(e);
-  }
-  const names = new Set(hits.map(e => e.name));
-  if (names.size === 1) return accept(hits[0]);
-  return { error: names.size ? 'Close. Check the spelling.' : 'Not on our list. Try another.', rejected: true };
+  const words = text.split(/\s+/), keys = CATEGORIES[id].lastName ? words.map((_, i) => norm(words.slice(i).join(' '))).filter(k => k.length > 2) : [key];
+  const { fix, ask, clear } = closest(keys.length ? keys : [key], list);
+  if (fix) return accept(fix);
+  const maybe = ask.filter(e => !board.has(norm(e.name)));
+  if (late && clear && maybe.length) return accept(maybe[0]);
+  if (maybe.length) return { error: 'Did you mean', maybe: maybe.map(e => e.name) };
+  return { error: ask.length ? 'That one is already in today’s puzzle.' : 'Not on our list. Try another.', rejected: !ask.length };
 }
 
 // same = earlier players who gave this answer, total = all earlier answers for the group.

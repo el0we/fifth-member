@@ -103,3 +103,26 @@ test('saved streaks keep the first result and drop bad data', () => {
   assert.deepEqual(merge({ days: { 1: [100, 0, 0] }, game: null }, c).days, { 1: [100, 0, 0], 3: [200, null, 0] });
   assert.equal(merge({ days: {}, game }, { days: {}, game: { ...game, other: 1 } }).game, game);
 });
+
+test('rushed typing is forgiven, random typing is not', () => {
+  const ask = (id, text, late) => { const d = [...PUZZLES.keys()].map(i => i + 1).find(d => PUZZLES[d - 1][id]); return judge(d, puzzleFor(d).findIndex(g => g.id === id), text, late); };
+  for (const [id, typed, name] of [['presidents', 'Milard Filmore', 'Fillmore'], ['presidents', 'Pokl', 'Polk'], ['countries', 'Phillipines', 'Philippines'], ['dogs', 'Golden retreiver', 'Golden Retriever'],
+    ['romans', 'Vertumn', 'Vertumnus'], ['elements', 'Flourine', 'Fluorine'], ['instruments', 'Ukelele', 'Ukulele'], ['philosophers', 'Kirkegard', 'Kierkegaard'], ['states', 'Conneticut', 'Connecticut']]) assert.equal(ask(id, typed).name, name, typed);
+  assert.deepEqual(ask('composers', 'Dvorcek').name ?? ask('composers', 'Shostakov').maybe, ['Shostakovich']);
+  assert.equal(ask('presidents', 'Carver').name, undefined);
+  assert.match(ask('presidents', 'Hamilton').error, /Not on/); assert.equal(ask('presidents', 'Hamilton', true).name, undefined);
+  assert.equal(ask('states', 'Okla', true).name, 'Oklahoma'); assert.deepEqual(ask('states', 'Okla').maybe, ['Oklahoma']);
+  assert.equal(ask('elements', 'Magn', true).name, undefined); // too little of the name
+  let seed = 7, landed = 0, asked = 0, n = 0; const rand = k => (seed = (seed * 1103515245 + 12345) % 2147483648) % k;
+  for (const id of ['presidents', 'elements', 'birds', 'philosophers', 'countries']) for (let i = 0; i < 100; i++) {
+    const r = ask(id, Array.from({ length: 4 + i % 6 }, () => 'asdfghjklqwertyuiopzxcvbnm'[rand(26)]).join(''), true); n++; landed += !!r.name; asked += !!r.maybe;
+  }
+  assert.ok(landed / n < .01, `${landed} of ${n} random answers were accepted`); assert.ok(asked / n < .03, `${asked} of ${n} got a suggestion`);
+});
+
+test('every listed spelling is accepted as itself', () => {
+  for (let d = 1; d <= PUZZLES.length; d++) puzzleFor(d).forEach((g, i) => {
+    const board = new Set(cardsFor(d).map(norm));
+    for (const line of CATEGORIES[g.id].tiers) for (const e of line.split('|')) { const [name, ...more] = e.split('='); if (!board.has(norm(name))) for (const f of [name, ...more]) assert.equal(judge(d, i, f).name, name, `${g.id}: ${f}`); }
+  });
+});

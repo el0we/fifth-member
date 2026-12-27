@@ -24,8 +24,8 @@ export function trial(path, b) {
   if (!groups[b.group]) return null;
   if (path === 'clue') return { clue: clue(day, b.group, twisted) };
   if (path === 'fifth') {
-    const pick = judge(day, b.group, b.answer ?? ''), t = twists[b.group];
-    if (pick.error) return { ok: false, message: pick.error.replace('today’s', 'the') };
+    const pick = judge(day, b.group, b.answer ?? '', b.late === true), t = twists[b.group];
+    if (pick.error) return { ok: false, message: pick.error.replace('today’s', 'the'), maybe: pick.maybe };
     if (t && !t.fits(norm(pick.name))) return { ok: false, message: `${pick.name} ${t.miss}. Try another.` };
     return { ok: true, name: pick.name, ...score(pick.tier) };
   }

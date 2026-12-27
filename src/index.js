@@ -104,10 +104,10 @@ async function api(request, env, ctx, path, params) {
   if (path === 'recap') return json(groups.map((g, i) => ({ name: g.name, rare: rareAnswers(day, i) })));
   if (path === 'fifth') {
     if (!groups[b.group] || !isPlayer(b.player)) return fail('Bad request');
-    const pick = judge(day, b.group, b.answer ?? '');
+    const pick = judge(day, b.group, b.answer ?? '', b.late === true);
     if (pick.error) {
       if (pick.rejected) quietly(env, ctx, () => saveReject(env.DB, now, groups[b.group].id, b.answer));
-      return json({ ok: false, message: pick.error });
+      return json({ ok: false, message: pick.error, maybe: pick.maybe });
     }
     try {
       return json({ ok: true, ...await (past ? practice(env.DB, day, b.group, pick) : record(env.DB, day, b.group, b.player, pick)) });

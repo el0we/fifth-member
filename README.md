@@ -40,6 +40,7 @@ The last four names need no sorting, so their clock starts by itself a few secon
 - Sorting starts at 100. A wrong group costs 20 and a hint costs 40.
 - A fifth scores 10, 30, 50, 75 or 100.
 - Scores use the estimated tiers until 30 people have answered that group that day. After that, they use the share of earlier players who gave the same answer. The threshold is `MIN_ANSWERS` in `src/game.js`.
+- Small typing slips are fixed (`src/spell.js`). Bigger ones ask "Did you mean...?", and a clear best guess counts if the clock runs out. The tests check that random typing almost never lands.
 - A player's first valid answer is final. Its score doesn't change later.
 
 ## Awards and saved streaks
