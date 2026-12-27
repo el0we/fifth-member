@@ -1,6 +1,7 @@
 const TIER = ['Everyone says it', 'Well known', 'Nicely done', 'Rare', 'One of a kind'];
 const SIZE = { 0: 150, 10: 150, 30: 190, 50: 240, 75: 310, 100: 430 }, SMALL = { 0: 46, 10: 46, 30: 54, 50: 62, 75: 74, 100: 86 };
-const SECONDS = 30, GROUPS = 4, MAX = 100 + 100 * GROUPS, VIEWS = ['guide', 'board', 'ready', 'ask', 'pick', 'res', 'end'];
+const SECONDS = 30, GROUPS = 4, MAX = 100 + 100 * GROUPS, VIEWS = ['guide', 'board', 'ask', 'res', 'end'];
+const TWIST = new URLSearchParams(location.search).has('twist'), KEY = TWIST ? 'tryTwist' : 'tryOne'; // /try/?twist adds a condition to each fifth
 const $ = id => document.getElementById(id), slots = [...document.querySelectorAll('.slot')];
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -11,20 +12,20 @@ async function post(path, body) {
   if (!r.ok) throw new Error(d.error);
   return d;
 }
-const api = (path, body) => post('try/' + path, { puzzle: S.puzzle, ...body });
+const api = (path, body) => post('try/' + path, { puzzle: S.puzzle, twist: TWIST, ...body });
 const problem = e => e instanceof TypeError || e instanceof SyntaxError ? 'Couldn’t connect. Try again.' : e.message;
 
-// solved: [{ group, name, cards, twist, pick }]. at: which fast question is on.
+// solved: [{ group, name, cards, twist, clue, pick }]. The last one is on screen.
 let S, timer, busy = false, guide = false;
-const now = () => S.solved[S.at], fifths = () => S.solved.reduce((n, g) => n + (g.pick?.points ?? 0), 0), total = () => S.sort + fifths();
+const now = () => S.solved.at(-1), fifths = () => S.solved.reduce((n, g) => n + (g.pick?.points ?? 0), 0), total = () => S.sort + fifths();
 const open = () => S.cards.filter(c => !S.solved.some(g => g.cards.includes(c)));
 
 function draw() {
-  save('try', S);
+  save(KEY, S);
   const view = guide ? 'guide' : S.phase;
   document.body.dataset.view = view;
   for (const v of VIEWS) $(v).hidden = v !== view;
-  $('score').textContent = guide ? '' : ['ask', 'pick', 'res'].includes(view) ? `${S.at + 1} of ${GROUPS}` : `Test ${S.puzzle} of ${S.of}`;
+  $('score').textContent = guide ? '' : view === 'end' || !S.solved.length ? `Test ${S.puzzle} of ${S.of}` : `${fifths()} points`;
   if (view === 'board') {
     slots.forEach((el, i) => {
       const t = S.sel[i];
@@ -35,28 +36,20 @@ function draw() {
     $('say').textContent = S.say || (S.sel.length || S.sort < 100 ? `Sorting score: ${S.sort}` : 'Pick four that belong together.');
     $('submit').disabled = S.sel.length !== 4; $('clear').disabled = !S.sel.length;
     $('done').innerHTML = S.solved.map(g => `<p><b>${esc(g.name)}</b>: ${esc(g.cards.join(', '))}</p>`).join('');
-  } else if (view === 'ready') {
-    $('list').innerHTML = S.solved.map(g => `<li><b>${esc(g.name)}</b>${esc(g.cards.join(', '))}</li>`).join('');
   } else if (view === 'ask') {
-    $('cat').textContent = `A fifth for ${now().name}`; $('twist').textContent = now().twist ?? '';
-    $('clue').textContent = now().clue ?? ''; $('nudge').disabled = !S.ends || !!now().clue;
-    const mine = now().names ?? [];
-    $('got').textContent = mine.length ? `${mine.length} so far` : 'Name a fifth';
-    $('mine').innerHTML = [...mine].reverse().map(n => `<span>${esc(n)}</span>`).join('');
-  } else if (view === 'pick') {
-    $('choices').innerHTML = now().names.map((n, i) => `<button data-i="${i}">${esc(n)}</button>`).join('');
+    $('cat').textContent = now().name; $('names').textContent = now().cards.join(', ');
+    $('twist').textContent = now().twist ? `Your fifth: ${now().twist}` : '';
+    $('clue').textContent = now().clue ?? ''; $('nudge').disabled = !!now().clue;
   } else if (view === 'res') {
     const p = now().pick, n = p?.points ?? 0;
     $('hit').style.setProperty('--d', SIZE[n] + 'px'); $('hit').className = n ? '' : 'none';
-    $('pts').textContent = n; $('what').textContent = p?.name ?? ''; const o = now().others ?? [], best = o[0];
-    $('msg2').textContent = !best ? '' : best.points > n ? `${best.name} was rarer, worth ${best.points}.` : best.points === n ? `Good call. Nothing you named was rarer.` : `Good call. That was your rarest of ${o.length + 1}.`;
-    $('tier').textContent = p ? TIER[p.tier] : 'No fifth this time';
-    $('next').textContent = S.at < GROUPS - 1 ? `Next clock: ${S.solved[S.at + 1].name}` : 'See my score';
+    $('pts').textContent = n; $('what').textContent = p?.name ?? ''; $('tier').textContent = p ? TIER[p.tier] : 'No fifth this time';
+    $('next').textContent = S.solved.length < GROUPS ? 'Find the next four' : 'See my score';
   } else if (view === 'end') {
     $('total').textContent = total(); $('split').textContent = `out of ${MAX}, with ${S.sort} for sorting`;
     $('sum').innerHTML = S.solved.map(g => {
-      const p = g.pick?.points ?? 0, r = S.recap?.[g.group], rare = (r?.rare ?? []).filter(x => x !== g.pick?.name && !g.others?.some(o => o.name === x)).slice(0, 2);
-      return `<div><i class="${p ? '' : 'none'}" style="--d:${SMALL[p]}px">${esc(p)}</i><div><b>${esc(g.pick?.name ?? 'No fifth')}</b><p>${esc(g.name)}, ${esc(g.twist)}</p>${g.others?.length ? `<p>You also had ${esc(g.others.map(x => `${x.name} (${x.points})`).join(', '))}</p>` : ''}${r ? `<p class="r">${r.count} answers fit${rare.length ? `, including ${esc(rare.join(' and '))}` : ''}</p>` : ''}</div></div>`;
+      const p = g.pick?.points ?? 0, rare = (S.recap?.[g.group]?.rare ?? []).filter(x => x !== g.pick?.name).slice(0, 2);
+      return `<div><i class="${p ? '' : 'none'}" style="--d:${SMALL[p]}px">${esc(p)}</i><div><b>${esc(g.pick?.name ?? 'No fifth')}</b><p>${esc(g.name)}${g.twist ? `, ${esc(g.twist)}` : ''}</p>${p === 100 ? '<p class="r">One of a kind</p>' : rare.length ? `<p class="r">Rarer: ${esc(rare.join(', '))}</p>` : ''}</div></div>`;
     }).join('');
     $('again').textContent = S.puzzle < S.of ? 'Play the next test puzzle' : 'Start again from the first';
   }
@@ -68,11 +61,10 @@ async function send(work, show) {
   try { await work(); } catch (e) { show(problem(e)); } finally { busy = false; }
 }
 const say = t => { S.say = t; draw(); };
+// Matching a group starts its clock at once.
 function solve(g) {
-  S.solved.push({ ...g, pick: null }); S.sel = [];
-  if (S.solved.length === GROUPS) { S.phase = 'ready'; draw(); scrollTo(0, 0); return $('begin').focus({ preventScroll: true }); }
-  if (S.solved.length === GROUPS - 1) S.sel = open();
-  say(`Yes: ${g.name}`);
+  S.solved.push({ ...g, pick: null }); S.sel = []; S.say = ''; S.phase = 'ask'; S.ends = Date.now() + SECONDS * 1000;
+  $('ans').value = ''; $('msg').textContent = ''; draw(); $('ans').focus({ preventScroll: true }); scrollTo(0, 0); tick();
 }
 $('cards').onclick = e => {
   const t = e.target.dataset.t;
@@ -91,21 +83,11 @@ $('submit').onclick = () => {
   if (S.tried.includes(key)) return say('You already tried those four.');
   send(async () => {
     const r = await api('check', { cards: S.sel });
-    if (r.ok) return solve({ group: r.group, name: r.name, cards: r.cards });
+    if (r.ok) return solve({ group: r.group, name: r.name, cards: r.cards, twist: r.twist });
     S.tried.push(key); S.sort = Math.max(0, S.sort - 20); say(`Not four of a kind. Sorting score: ${S.sort}`);
   }, say);
 };
 
-// The twist is fetched only once the player starts, and the clock starts when it arrives.
-function question(i) {
-  if (busy) return;
-  const back = [S.phase, S.at];
-  S.at = i; S.phase = 'ask'; S.ends = 0; now().names = [];
-  $('ans').value = ''; $('msg').textContent = ''; $('left').textContent = ''; $('bar').style.strokeDasharray = '100 100';
-  draw(); $('ans').focus({ preventScroll: true }); scrollTo(0, 0); // focus now, or phones won't open the keyboard
-  send(async () => { now().twist = (await api('twist', { group: now().group })).twist; S.ends = Date.now() + SECONDS * 1000; draw(); tick(); },
-    t => { [S.phase, S.at] = back; draw(); if (back[0] === 'res') $('msg2').textContent = t; else alert(t); });
-}
 function tick() {
   clearInterval(timer);
   if (S.phase !== 'ask') return;
@@ -116,54 +98,43 @@ function tick() {
   };
   timer = setInterval(step, 100); step();
 }
+function finish(pick) { clearInterval(timer); now().pick = pick; S.phase = 'res'; draw(); scrollTo(0, 0); $('next').focus({ preventScroll: true }); }
+const lock = show => send(async () => {
+  const r = await api('fifth', { group: now().group, answer: $('ans').value });
+  if (r.ok) finish({ name: r.name, tier: r.tier, points: r.points }); else show(r.message);
+}, show);
 // Whatever is typed when the clock runs out still counts if it's valid.
 async function timeUp() {
   clearInterval(timer);
-  const answer = $('ans').value.trim();
-  if (answer) await send(async () => { const r = await api('name', { group: now().group, answer, names: now().names }); if (r.ok) now().names.push(r.name); }, () => {});
-  const { names } = now();
-  $('ans').blur(); $('msg3').textContent = '';
-  if (!names.length) return finish(null);
-  S.phase = 'pick'; draw(); scrollTo(0, 0);
-  if (names.length === 1) choose(names[0]);
+  if ($('ans').value.trim()) await lock(() => {});
+  if (S.phase === 'ask') finish(null);
 }
-const choose = choice => send(async () => { const r = await api('choose', { group: now().group, names: now().names, choice }); finish(r.pick, r.others); }, t => { $('msg3').textContent = t; });
-$('choices').onclick = e => { const i = e.target.dataset.i; if (i) choose(now().names[i]); };
-function finish(pick, others = []) { clearInterval(timer); now().pick = pick; now().others = others; S.phase = 'res'; draw(); scrollTo(0, 0); $('next').focus({ preventScroll: true }); }
-$('begin').onclick = () => question(0);
-$('form').onsubmit = e => {
-  e.preventDefault();
-  if (S.phase !== 'ask' || !S.ends) return;
-  send(async () => {
-    const r = await api('name', { group: now().group, answer: $('ans').value, names: now().names });
-    if (r.ok) { now().names.push(r.name); $('ans').value = ''; $('msg').textContent = ''; draw(); } else { $('msg').textContent = r.message; $('ans').select(); }
-    $('ans').focus({ preventScroll: true });
-  }, t => { $('msg').textContent = t; });
+$('form').onsubmit = e => { e.preventDefault(); if (S.phase === 'ask') lock(t => { $('msg').textContent = t; $('ans').select(); }); };
+$('nudge').onclick = () => { if (S.phase === 'ask') send(async () => { now().clue = (await api('clue', { group: now().group })).clue; draw(); $('ans').focus({ preventScroll: true }); }, t => { $('msg').textContent = t; }); };
+$('pass').onclick = () => { if (!busy) finish(null); };
+$('next').onclick = () => {
+  if (S.solved.length === GROUPS) { S.phase = 'end'; draw(); scrollTo(0, 0); return recap(); }
+  S.phase = 'board';
+  if (S.solved.length === GROUPS - 1) S.sel = open();
+  draw(); scrollTo(0, 0);
 };
-$('nudge').onclick = () => { if (S.phase === 'ask' && S.ends) send(async () => { now().clue = (await api('clue', { group: now().group, names: now().names })).clue; draw(); $('ans').focus({ preventScroll: true }); }, t => { $('msg').textContent = t; }); };
-$('pass').onclick = () => { if (!busy && S.ends) timeUp(); };
-$('next').onclick = () => { if (S.at < GROUPS - 1) return question(S.at + 1); S.phase = 'end'; draw(); scrollTo(0, 0); recap(); };
 async function recap() { if (!S.recap) try { S.recap = await api('recap'); draw(); } catch {} }
 $('again').onclick = () => begin(S.puzzle < S.of ? S.puzzle + 1 : 1);
-$('play').onclick = () => { save('trySeen', 1); guide = false; draw(); scrollTo(0, 0); };
+$('play').onclick = () => { save('trySeen2', 1); guide = false; draw(); scrollTo(0, 0); };
 $('noteForm').onsubmit = e => {
   e.preventDefault();
   const text = $('text').value.trim();
   if (!text) { $('noteMsg').textContent = 'Write something first.'; return; }
-  send(async () => { await post('feedback', { text: `[Test version] ${text}` }); $('text').value = ''; $('noteMsg').textContent = 'Sent. Thank you!'; }, t => { $('noteMsg').textContent = t; });
+  send(async () => { await post('feedback', { text: `[Test version${TWIST ? ' with twist' : ''}] ${text}` }); $('text').value = ''; $('noteMsg').textContent = 'Sent. Thank you!'; }, t => { $('noteMsg').textContent = t; });
 };
 
 async function begin(n) {
   await send(async () => {
     const p = await post('try/puzzle', { puzzle: n });
-    S = { ...p, sel: [], solved: [], sort: 100, tried: [], phase: 'board', say: '', ends: 0, at: 0 };
+    S = { ...p, sel: [], solved: [], sort: 100, tried: [], phase: 'board', say: '', ends: 0 };
     $('noteMsg').textContent = ''; draw(); scrollTo(0, 0);
   }, t => { if (S) $('noteMsg').textContent = t; else { $('board').hidden = false; $('say').textContent = 'Couldn’t load the puzzle. Reload to try again.'; } });
 }
-const old = load('try', null);
-guide = !load('trySeen', 0);
-if (old?.cards?.length === GROUPS * 4 && old.solved) {
-  S = old; S.solved.forEach(g => { g.names ??= []; }); // games saved by the earlier test
-  if (S.phase === 'ask' && !S.ends) S.phase = S.at ? 'res' : 'ready', S.at = Math.max(0, S.at - 1); // left before the twist arrived
-  draw(); tick(); if (S.phase === 'end') recap();
-} else begin(1);
+const old = load(KEY, null);
+guide = !load('trySeen2', 0);
+if (old?.cards?.length === GROUPS * 4 && old.solved) { S = old; draw(); tick(); if (S.phase === 'end') recap(); } else begin(1);

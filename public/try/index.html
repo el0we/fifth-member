@@ -6,53 +6,47 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@500;600;700;800&display=swap">
 <link rel="stylesheet" href="/style.css">
 <style>
-[data-view=ready],[data-view=pick]{--bg:#ff5533;--ink:#111;--tile:#111;--on:#fff;--dot:#fff}
-#ready h2{font-size:44px;margin:12px 0}#ready ol{list-style:none;margin:20px 0 0;padding:0}#ready li{padding:14px 0;border-top:2px solid #111;font-weight:600}#ready li b{display:block;font-size:22px;font-weight:800;line-height:1.2}
-#ready .go{margin-top:auto}#cat{font-weight:700;font-size:18px;margin-top:6px}#ask h2{margin-top:4px;min-height:39px}#ring{margin-top:10px;width:220px;min-width:0}#ring div{gap:6px}#ans{font-size:23px;width:76%}#msg{margin-top:8px;font-size:16px}#board .four{--h:clamp(200px,32svh,320px)}#cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#cards button{min-height:56px;padding:0 2px;font-size:min(16px,calc((min(100vw,460px) - 54px)/4/var(--w)/.66))}#ready li{padding:9px 0;font-size:15px}#ready li b{font-size:19px}#ready h2{font-size:38px;margin:4px 0 8px}#ready ol{margin:14px 0}
-#mine{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:4px 0 14px}#mine span{background:#111;color:#fff;border-radius:16px;padding:5px 12px;font-weight:600;font-size:15px}#pick h2{font-size:44px;margin:12px 0 6px}#choices{display:grid;gap:8px;margin-top:20px}#choices button{background:#111;color:#fff;min-height:58px;font-size:20px;overflow-wrap:anywhere}#msg3{margin-top:12px;font-weight:700}#msg2{max-width:36ch}#clue{min-height:28px;margin-top:4px;font-weight:700;font-size:20px;letter-spacing:.12em}#ask .row{grid-template-columns:1fr 1fr 1.7fr}#nudge{background:none;box-shadow:inset 0 0 0 2px #111}
-#res p{font-weight:600}#sum>div{padding:8px 0}#noteForm{flex:none;margin-top:28px;border-top:2px solid var(--soft);padding-top:18px}#text{min-height:96px}#noteForm button{margin-top:4px}#again{margin-top:4px}
+#board .four{--h:clamp(200px,32svh,320px)}#cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#cards button{min-height:56px;padding:0 2px;font-size:min(16px,calc((min(100vw,460px) - 54px)/4/var(--w)/.66))}
+#ask h2{font-size:32px;margin-top:4px}#twist{font-size:22px;font-weight:800;margin-top:6px}#twist:empty{display:none}#clue{min-height:28px;margin-top:4px;font-weight:700;font-size:20px;letter-spacing:.12em}
+#ring{margin-top:10px;width:250px;min-width:0}#ans{font-size:25px;width:74%}#ask .row{grid-template-columns:1fr 1fr 1.7fr}#nudge{background:none;box-shadow:inset 0 0 0 2px #111}
+#sum>div{padding:8px 0}#noteForm{flex:none;margin-top:28px;border-top:2px solid var(--soft);padding-top:18px}#text{min-height:96px}#noteForm button{margin-top:4px}#again{margin-top:12px}
 </style>
 </head><body data-view="board"><main>
 <header><svg viewBox="0 0 100 100" aria-hidden="true"><path class="t" d="M9 0H47V47H0V9Q0 0 9 0ZM53 0H91Q100 0 100 9V47H53ZM0 53H47V100H9Q0 100 0 91ZM53 53H100V91Q100 100 91 100H53Z"/><circle class="b" cx="50" cy="50" r="30"/><circle class="d" cx="50" cy="50" r="24"/></svg>
 <h1>Of a Kind</h1><p id="score"></p></header>
 
 <section id="guide" hidden>
-<h2>Sort in your own time</h2><p>Find four groups of four, like these dog breeds. There’s no clock.</p>
+<h2>Find four of a kind</h2><p>Pick four names that belong together, like these dog breeds. Take all the time you want.</p>
 <div class="four demo"><span>Beagle</span><span>Poodle</span><span>Boxer</span><span>Pug</span><b>Basenji</b></div>
-<h2>Then think fast</h2><p>Name as many fifths as you can in 30 seconds. Each group has a twist you see when the clock starts, like “with an N in the name.”</p>
-<h2>Then pick one</h2><p>Choose the one you think is rarest. Only that one scores.</p>
-<ul><li><b style="--d:44px">10</b>Great Dane</li><li><b style="--d:60px">30</b>Dachshund</li><li><b style="--d:84px">100</b>Basenji</li></ul>
-<p>A wrong group costs 20 points and a sorting hint costs 40. Fast-round hints are free, but they point to an easy answer.</p>
-<button id="play" class="go">Start sorting</button>
+<h2>Then add one of a kind</h2><p>As soon as you match four, a 30-second clock starts. Name one more. The rarer it is, the more you score.</p>
+<ul><li><b style="--d:44px">10</b>Labrador</li><li><b style="--d:60px">30</b>Corgi</li><li><b style="--d:84px">100</b>Basenji</li></ul>
+<p>There are four groups. A wrong group costs 20 points and a sorting hint costs 40. Clock hints are free, but they point to an easy answer.</p>
+<button id="play" class="go">Play</button>
 </section>
 
 <section id="board" hidden>
-<div class="four"><button class="slot"></button><button class="slot"></button><button class="slot"></button><button class="slot"></button><b>Your<br>four</b></div>
+<div class="four"><button class="slot"></button><button class="slot"></button><button class="slot"></button><button class="slot"></button><b>Your<br>fifth</b></div>
 <p id="say" role="status"></p>
 <div id="cards"></div>
 <div class="row"><button id="clear">Clear</button><button id="hint">Hint −40</button><button id="submit" class="go">Check four</button></div>
 <div id="done"></div>
 </section>
 
-<section id="ready" hidden><h2>All sorted. Now think fast.</h2><p>For each group, name as many fifths as you can in 30 seconds. Then pick your rarest. The twist appears when the clock starts.</p><ol id="list"></ol><button id="begin" class="go">Start the clock</button></section>
-
 <section id="ask" hidden>
-<p id="cat"></p><h2 id="twist" role="status"></h2><p id="clue" role="status"></p>
+<h2 id="cat"></h2><p id="names"></p><p id="twist" role="status"></p><p id="clue" role="status"></p>
 <form id="form" autocomplete="off">
 <div id="ring"><svg viewBox="0 0 340 340" aria-hidden="true"><circle cx="170" cy="170" r="150"/><circle id="bar" cx="170" cy="170" r="163" pathLength="100" transform="rotate(-90 170 170)"/></svg>
-<div><label for="ans" id="got" aria-live="polite"></label><input id="ans" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next"><p id="left"></p></div></div>
-<p id="msg" role="status"></p><div id="mine"></div>
-<div class="row"><button type="button" id="pass">Done</button><button type="button" id="nudge">Hint</button><button class="go">Add</button></div>
+<div><label for="ans">Name one more</label><input id="ans" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="go"><p id="left"></p></div></div>
+<p id="msg" role="status"></p>
+<div class="row"><button type="button" id="pass">Pass</button><button type="button" id="nudge">Hint</button><button class="go">Lock it in</button></div>
 </form></section>
 
-<section id="pick" hidden><h2>Which is the rarest?</h2><p id="only">Only the one you pick scores.</p><div id="choices"></div><p id="msg3" role="status"></p></section>
-
-<section id="res" hidden><div id="hit" role="status"><b id="pts"></b><span id="what"></span></div><h2 id="tier"></h2><p id="msg2" role="status"></p><button id="next" class="go"></button></section>
+<section id="res" hidden><div id="hit" role="status"><b id="pts"></b><span id="what"></span></div><h2 id="tier"></h2><button id="next" class="go"></button></section>
 
 <section id="end" hidden>
 <p id="total"></p><p id="split"></p><div id="sum"></div>
 <button id="again" class="hot"></button>
-<form id="noteForm"><label for="text">How did the fast round feel?</label><textarea id="text" maxlength="900"></textarea><p id="noteMsg" role="status"></p><button>Send feedback</button></form>
+<form id="noteForm"><label for="text">What did you think?</label><textarea id="text" maxlength="900"></textarea><p id="noteMsg" role="status"></p><button>Send feedback</button></form>
 <p class="fine">Test version. Only the feedback you send is saved, without your name.</p>
 </section>
 </main><script type="module" src="/try/app.js"></script></body></html>

@@ -13,7 +13,7 @@ const TWISTS = [
 const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); return (h ^ h >>> 13) >>> 0; };
 
 // Every answer still open for a group: { name, tier }.
-const openFor = (day, group) => {
+export const openFor = (day, group) => {
   const board = new Set(cardsFor(day).map(norm)), seen = new Set();
   return LISTS[puzzleFor(day)[group].id].filter(e => !board.has(norm(e.name)) && !seen.has(e.name) && seen.add(e.name));
 };
@@ -36,8 +36,8 @@ export function twistsFor(day) {
 }
 
 // A nudge toward one well-known answer: "Co_____". It scores low by itself, so a hint needs no penalty.
-export function clue(day, group, taken = []) {
-  const all = twistsFor(day)[group].answers, left = all.filter(e => !taken.includes(e.name)), answers = left.length ? left : all, easy = Math.min(...answers.map(e => e.tier)), pool = answers.filter(e => e.tier === easy);
+export function clue(day, group, twisted) {
+  const answers = twisted ? twistsFor(day)[group].answers : openFor(day, group), easy = Math.min(...answers.map(e => e.tier)), pool = answers.filter(e => e.tier === easy);
   const name = pool[hash(`${day}/${group}/clue`) % pool.length].name, show = norm(name).length > 4 ? 2 : 1;
   let n = 0;
   return name.replace(/[\p{L}\p{N}]/gu, c => n++ < show ? c : '_');

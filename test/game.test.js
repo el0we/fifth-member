@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CATEGORIES } from '../src/categories.js';
 import { PUZZLES, TRIALS, START } from '../src/puzzles.js';
-import { twistsFor, clue } from '../src/twist.js';
+import { twistsFor, openFor, clue } from '../src/twist.js';
 import { DRAFTS } from '../src/drafts.js';
 import { trial } from '../src/try.js';
 import { problems, solutions, generate } from '../src/make.js';
@@ -70,19 +70,16 @@ test('the test version: valid puzzles, fair twists, and answers held to them', (
   const days = [...TRIALS.map((_, i) => -i - 1), ...PUZZLES.map((_, i) => i + 1)];
   for (const d of days) { const t = twistsFor(d); assert.equal(new Set(t.map(x => x.kind)).size, 3, `day ${d}`); assert.equal(new Set(t.map(x => x.text)).size, t.length, `day ${d}`); }
   for (let n = 1; n <= TRIALS.length; n++) for (let group = 0; group < 4; group++) {
-    const t = twistsFor(-n)[group], ask = answer => trial('name', { puzzle: n, group, answer });
-    for (const e of t.answers) assert.ok(ask(e.name).ok, `${e.name}: ${ask(e.name).message}`);
-    const c = clue(-n, group); assert.ok(t.answers.some(e => e.tier < 2 && e.name.length === c.length && [...c].every((x, i) => x === '_' || x === e.name[i])), c);
-    const names = [t.answers[0].name, t.answers.at(-1).name], r = trial('choose', { puzzle: n, group, names, choice: names[1] });
-    assert.equal(r.pick.name, names[1]); assert.deepEqual(r.others.map(x => x.name), [names[0]]);
-    assert.equal(ask(names[0]).points, undefined);
-    assert.equal(trial('choose', { puzzle: n, group, names: ['Nonsense'], choice: 'Nonsense' }), null);
-    assert.match(trial('name', { puzzle: n, group, answer: names[0], names }).message, /already have/);
+    const t = twistsFor(-n)[group], ask = (answer, twist) => trial('fifth', { puzzle: n, group, answer, twist });
+    for (const e of t.answers) assert.ok(ask(e.name, true).ok, `${e.name}: ${ask(e.name, true).message}`);
+    for (const twisted of [false, true]) { const c = clue(-n, group, twisted); assert.ok((twisted ? t.answers : openFor(-n, group)).some(e => e.tier < 2 && e.name.length === c.length && [...c].every((x, i) => x === '_' || x === e.name[i])), c); }
     const bad = LISTS[puzzleFor(-n)[group].id].find(e => !t.fits(norm(e.name)) && !cardsFor(-n).includes(e.name));
-    assert.match(ask(bad.name).message, /Try another/);
+    assert.match(ask(bad.name, true).message, /Try another/); assert.ok(ask(bad.name).points);
+    const { cards } = puzzleFor(-n)[group];
+    assert.equal(trial('check', { puzzle: n, cards }).twist, undefined); assert.equal(trial('check', { puzzle: n, cards, twist: true }).twist, t.text);
   }
   assert.equal(trial('puzzle', { puzzle: 99 }), null);
-  assert.equal(trial('name', { puzzle: 1, group: 9 }), null);
+  assert.equal(trial('fifth', { puzzle: 1, group: 9 }), null);
 });
 
 test('drafts have one solution and names from their lists', () => DRAFTS.forEach((p, n) => {
