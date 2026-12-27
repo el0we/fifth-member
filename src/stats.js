@@ -16,7 +16,7 @@ export function saveProgress(db, day, player, b) {
   return db.prepare(`INSERT INTO plays VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO UPDATE SET
     solved=MAX(solved,excluded.solved), wrong=MAX(wrong,excluded.wrong), hints=MAX(hints,excluded.hints), timeouts=MAX(timeouts,excluded.timeouts),
     passes=MAX(passes,excluded.passes), sort=MIN(sort,excluded.sort), total=CASE WHEN excluded.done>=done THEN excluded.total ELSE total END, done=MAX(done,excluded.done)`)
-    .bind(day, player, whole(b.solved, 3), whole(b.wrong, 500), whole(b.hints, 3), whole(b.timeouts, 3), whole(b.passes, 3), whole(b.sort, 100), whole(b.total, 400), b.done === true ? 1 : 0).run();
+    .bind(day, player, whole(b.solved, 4), whole(b.wrong, 500), whole(b.hints, 4), whole(b.timeouts, 4), whole(b.passes, 4), whole(b.sort, 100), whole(b.total, 500), b.done === true ? 1 : 0).run();
 }
 
 // At most 500 different rejected answers per topic per day.
@@ -47,7 +47,7 @@ export async function report(db, now, day) {
   return {
     today: now, day, start: START, puzzles: PUZZLES.length, repeats: PUZZLES.length + 1,
     days, people: people[0].n, next: next[0], week: week[0],
-    quits: [0, 1, 2, 3].map(s => quits.find(q => q.solved === s)?.n ?? 0),
+    quits: Array.from({ length: puzzleFor(day).length + 1 }, (_, s) => quits.find(q => q.solved === s)?.n ?? 0),
     groups: puzzleFor(day).map((g, i) => ({ name: g.name, cards: g.cards, answers: picks.filter(p => p.grp === i).map(p => ({ answer: p.answer, n: p.n, estimate: POINTS[LISTS[g.id].find(e => e.name === p.answer)?.tier] ?? null })) })),
     feedback,
     rejects: rejects.map(r => ({ ...r, topic: CATEGORIES[r.topic]?.name ?? r.topic })),

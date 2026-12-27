@@ -2,6 +2,7 @@ import { today, puzzleFor, cardsFor, matchGroup, judge, score, rareAnswers } fro
 import { START } from './puzzles.js';
 import { TABLES, saveFeedback, saveProgress, saveReject, cleanUp, report } from './stats.js';
 import { trial } from './try.js';
+import { clue } from './twist.js';
 import { allowed } from './access.js';
 
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } });
@@ -84,6 +85,7 @@ async function api(request, env, ctx, path, params) {
     const i = groups.findIndex((_, g) => !solved.includes(g));
     return i < 0 ? fail('Nothing left to show') : json(reveal(i));
   }
+  if (path === 'clue') return groups[b.group] ? json({ clue: clue(day, b.group) }) : fail('Bad request');
   if (path === 'progress') {
     if (!isPlayer(b.player)) return fail('Bad request');
     if (!past) quietly(env, ctx, () => saveProgress(env.DB, day, b.player, b));

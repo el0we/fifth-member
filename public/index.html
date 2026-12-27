@@ -26,11 +26,11 @@ if (location.hostname === 'fifthmember.elowe.co') {
 </header>
 
 <section id="guide" hidden>
-<h2>Find four of a kind</h2><p>Pick four names that belong together, like these dog breeds.</p>
+<h2>Find four of a kind</h2><p>Pick four names that belong together, like these dog breeds. Take all the time you want.</p>
 <div class="four demo"><span>Beagle</span><span>Poodle</span><span>Boxer</span><span>Pug</span><b>Basenji</b></div>
-<h2>Then add one of a kind</h2><p>You get 30 seconds to name a fifth. The rarer it is, the more you score.</p>
+<h2>Then add one of a kind</h2><p>As soon as you match four, a 30-second clock starts. Name one more. The rarer it is, the more you score.</p>
 <ul><li><b style="--d:44px">10</b>Labrador</li><li><b style="--d:60px">30</b>Corgi</li><li><b style="--d:84px">100</b>Basenji</li></ul>
-<p>Do it three times. Some names fit more than one group. A wrong group costs 20 points and a hint costs 40.</p>
+<p>Do it <span id="times">four</span> times. Some names fit more than one group. A wrong group costs 20 points and a hint costs 40.<span id="free"> Hints on the clock are free, but they point to an easy answer.</span></p>
 <button id="play" class="go">Play today’s puzzle</button>
 </section>
 
@@ -54,12 +54,12 @@ if (location.hostname === 'fifthmember.elowe.co') {
 </section>
 
 <section id="ask" hidden>
-<h2 id="cat"></h2><p id="names"></p>
+<h2 id="cat"></h2><p id="names"></p><p id="clue" role="status"></p>
 <form id="form" autocomplete="off">
 <div id="ring"><svg viewBox="0 0 340 340" aria-hidden="true"><circle cx="170" cy="170" r="150"/><circle id="bar" cx="170" cy="170" r="163" pathLength="100" transform="rotate(-90 170 170)"/></svg>
 <div><label for="ans">Name one more</label><input id="ans" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="go"><p id="left"></p></div></div>
 <p id="msg" role="status"></p>
-<div class="row"><button type="button" id="pass">Pass</button><button class="go">Lock it in</button></div>
+<div class="row"><button type="button" id="pass">Pass</button><button type="button" id="nudge">Hint</button><button class="go">Lock it in</button></div>
 </form></section>
 
 <section id="res" hidden><div id="hit" role="status"><b id="pts"></b><span id="what"></span></div><h2 id="tier"></h2><button id="next" class="go">Continue</button></section>

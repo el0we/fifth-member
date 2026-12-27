@@ -1,6 +1,6 @@
 const TIER = ['Everyone says it', 'Well known', 'Nicely done', 'Rare', 'One of a kind'];
 const SIZE = { 0: 150, 10: 150, 30: 190, 50: 240, 75: 310, 100: 430 }, SMALL = { 0: 46, 10: 46, 30: 54, 50: 62, 75: 74, 100: 86 }; // rarer answers get bigger circles
-const SECONDS = 30, GROUPS = 3, MAX = 100 + 100 * GROUPS;
+const SECONDS = 30, GROUPS = () => S.cards.length / 4, MAX = () => 100 + 100 * GROUPS(); // the first two days had three groups
 const $ = id => document.getElementById(id), slots = [...document.querySelectorAll('.slot')];
 
 // Saved on this device only. The game still works if storage is blocked.
@@ -42,7 +42,7 @@ const open = () => S.cards.filter(c => !S.solved.some(g => g.cards.includes(c)))
 // Anonymous progress for the private stats page. If it fails, the game carries on.
 function report() {
   if (S.past) return;
-  const done = S.solved.length === GROUPS && (S.phase === 'res' || S.phase === 'end');
+  const done = S.solved.length === GROUPS() && (S.phase === 'res' || S.phase === 'end');
   fetch('/api/progress', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ day: S.day, player, solved: S.solved.length, ...S.n, sort: S.sort, total: total(), done }) }).catch(() => {});
 }
@@ -57,24 +57,26 @@ function streak() {
 function draw() {
   save(S.past ? 'past' : 'game', S);
   const ph = S.phase, view = panel || ph, g = last(), pick = g?.pick;
-  document.body.dataset.view = view;
+  document.body.dataset.view = view; document.body.dataset.n = GROUPS();
   for (const v of [...PANELS, 'board', 'ask', 'res', 'end']) $(v).hidden = v !== view;
   $('bars').hidden = !panel && (ph === 'ask' || ph === 'res') || panel === 'guide' && !load('seen', 0); // no menu while the clock runs
   $('bars').setAttribute('aria-label', panel ? 'Close' : 'Menu');
   $('bars').querySelector('path').setAttribute('d', panel ? 'M5 5L19 19M19 5L5 19' : 'M3 6H21M3 12H21M3 18H21');
   $('score').textContent = panel ? '' : ph === 'end' || S.past && !S.solved.length ? `Puzzle ${S.day}` : `${fifths()} points`;
+  if (view === 'guide') { $('times').textContent = GROUPS() === 4 ? 'four' : 'three'; $('free').hidden = GROUPS() < 4; }
   if (view === 'board') {
     slots.forEach((el, i) => {
       const t = S.sel[i];
       el.textContent = t ?? ''; el.classList.toggle('on', !!t); el.disabled = !t;
       el.setAttribute('aria-label', t ? `Take back ${t}` : 'Empty spot');
     });
-    $('cards').innerHTML = open().map(c => `<button data-t="${esc(c)}" aria-pressed="${S.sel.includes(c)}">${esc(c)}</button>`).join('');
+    $('cards').innerHTML = open().map(c => `<button style="--w:${Math.max(...c.split(' ').map(w => w.length))}" data-t="${esc(c)}" aria-pressed="${S.sel.includes(c)}">${esc(c)}</button>`).join('');
     $('say').textContent = S.say || (S.solved.length || S.sel.length || S.sort < 100 ? `Sorting score: ${S.sort}` : 'Pick four that belong together.');
     $('submit').disabled = S.sel.length !== 4; $('clear').disabled = !S.sel.length;
     $('done').innerHTML = S.solved.map(g => `<p><b>${esc(g.name)}</b>: ${esc(g.cards.join(', '))}${g.pick ? ` and <b>${esc(g.pick.name)}</b>, ${esc(g.pick.points)} points` : ''}</p>`).join('');
   } else if (view === 'ask') {
     $('cat').textContent = g.name; $('names').textContent = g.cards.join(', ');
+    $('clue').textContent = g.clue ?? ''; $('nudge').hidden = GROUPS() < 4; $('nudge').disabled = !!g.clue;
   } else if (view === 'res') {
     const n = pick?.points ?? 0;
     $('hit').style.setProperty('--d', SIZE[n] + 'px'); $('hit').className = n ? '' : 'none';
@@ -82,7 +84,7 @@ function draw() {
   } else if (view === 'end') {
     const n = streak();
     $('total').textContent = total();
-    $('split').textContent = `out of ${MAX}, with ${S.sort} for sorting`;
+    $('split').textContent = `out of ${MAX()}, with ${S.sort} for sorting`;
     $('back').hidden = !S.past;
     $('streak').textContent = S.past ? 'Archive games don’t change your streak.' : `${n > 1 ? `You’re on a ${n}-day streak. ` : ''}A new puzzle starts at midnight Mountain Time.`;
     $('sum').innerHTML = inOrder().map(g => {
@@ -100,7 +102,7 @@ function tick() {
     const left = Math.max(0, (S.ends - Date.now()) / 1000);
     $('bar').style.strokeDasharray = `${Math.min(100, left / SECONDS * 100)} 100`;
     $('left').textContent = `${Math.ceil(left)} seconds`;
-    if (!left && !busy) { S.n.timeouts++; finish(null); } // an answer already on its way still counts
+    if (!left && !busy) timeUp(); // an answer already on its way still counts
   };
   timer = setInterval(step, 100); step();
 }
@@ -108,6 +110,13 @@ function tick() {
 function finish(pick) {
   clearInterval(timer);
   last().pick = pick; S.phase = 'res'; draw(); $('next').focus(); report();
+}
+
+// Whatever is typed when the clock runs out still counts if it's valid.
+async function timeUp() {
+  clearInterval(timer);
+  if ($('ans').value.trim()) await lock(() => {});
+  if (S.phase === 'ask') { S.n.timeouts++; finish(null); }
 }
 
 function solve(g) {
@@ -147,30 +156,27 @@ $('submit').onclick = () => {
     S.tried.push(key); S.n.wrong++; S.sort = Math.max(0, S.sort - 20); say(`Not four of a kind. Sorting score: ${S.sort}`); report();
   }, say);
 };
-$('form').onsubmit = e => {
-  e.preventDefault();
-  if (S.phase !== 'ask') return;
-  send(async () => {
-    const r = await api('fifth', { group: last().group, answer: $('ans').value, player });
-    if (r.ok) return finish({ name: r.name, tier: r.tier, points: r.points });
-    $('msg').textContent = r.message; $('ans').select();
-  }, t => $('msg').textContent = t);
-};
+const lock = show => send(async () => {
+  const r = await api('fifth', { group: last().group, answer: $('ans').value, player });
+  if (r.ok) finish({ name: r.name, tier: r.tier, points: r.points }); else show(r.message);
+}, show);
+$('form').onsubmit = e => { e.preventDefault(); if (S.phase === 'ask') lock(t => { $('msg').textContent = t; $('ans').select(); }); };
+$('nudge').onclick = () => { if (S.phase === 'ask') send(async () => { last().clue = (await api('clue', { group: last().group })).clue; draw(); $('ans').focus({ preventScroll: true }); }, t => $('msg').textContent = t); };
 $('pass').onclick = () => { if (!busy) { S.n.passes++; finish(null); } };
 $('next').onclick = async () => {
-  if (S.solved.length === GROUPS) {
+  if (S.solved.length === GROUPS()) {
     S.phase = 'end';
     if (S.past) save('pastScores', { ...load('pastScores', {}), [S.day]: total() });
     else { save('history', { ...load('history', {}), [S.day]: total() }); countOnes(); }
     draw(); scrollTo(0, 0); return recap();
   }
   S.phase = 'board';
-  if (S.solved.length === GROUPS - 1) S.sel = open();
+  if (S.solved.length === GROUPS() - 1) S.sel = open();
   draw(); scrollTo(0, 0);
 };
 async function recap() { if (!S.recap) try { S.recap = await api('recap', {}); draw(); } catch {} }
 $('copy').onclick = async () => {
-  const t = `Of a Kind ${S.day}: ${total()}/${MAX}\n` + inOrder().map(g => `⬛⬛⬛⬛${g.pick ? '🟠' : '⚪'} ${g.pick?.points ?? 0}`).join('\n') + `\n${location.origin}`;
+  const t = `Of a Kind ${S.day}: ${total()}/${MAX()}\n` + inOrder().map(g => `⬛⬛⬛⬛${g.pick ? '🟠' : '⚪'} ${g.pick?.points ?? 0}`).join('\n') + `\n${location.origin}`;
   try { await navigator.clipboard.writeText(t); $('copied').textContent = 'Copied, with no spoilers.'; }
   catch { $('copied').style.whiteSpace = 'pre-line'; $('copied').textContent = t; }
 };

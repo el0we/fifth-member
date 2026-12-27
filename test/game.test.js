@@ -1,9 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CATEGORIES } from '../src/categories.js';
-import { PUZZLES, TRIALS, START } from '../src/puzzles.js';
+import { PUZZLES, THREES, TRIALS, START } from '../src/puzzles.js';
 import { twistsFor, openFor, clue } from '../src/twist.js';
-import { DRAFTS } from '../src/drafts.js';
 import { trial } from '../src/try.js';
 import { problems, solutions, generate } from '../src/make.js';
 import { LISTS, norm, today, puzzleFor, cardsFor, matchGroup, judge, score, rareAnswers } from '../src/game.js';
@@ -14,10 +13,10 @@ test('category lists have no repeats, and the closed ones are complete', () => {
   assert.deepEqual(['presidents', 'capitals', 'states', 'constellations', 'elements', 'nfl', 'greek', 'nato', 'parks', 'nhl', 'nba'].map(size), [40, 50, 50, 88, 118, 32, 24, 26, 64, 32, 30]);
 });
 
-test('every puzzle has 12 different cards and exactly one solution', () => {
+test('every puzzle has different cards and exactly one solution', () => {
   PUZZLES.forEach((p, n) => {
     const ids = Object.keys(p), cards = Object.values(p).flat();
-    assert.equal(ids.length, 3); assert.equal(new Set(cards.map(norm)).size, 12, `puzzle ${n + 1}`);
+    assert.equal(ids.length, n < THREES ? 3 : 4); assert.equal(new Set(cards.map(norm)).size, ids.length * 4, `puzzle ${n + 1}`);
     for (const id of ids) { assert.ok(CATEGORIES[id], id); for (const c of p[id]) assert.ok(LISTS[id].some(e => e.name === c), `${c} is not in ${id}`); }
     assert.deepEqual(problems(ids.map(id => CATEGORIES[id]), Object.values(p)), [], `puzzle ${n + 1}`);
   });
@@ -27,7 +26,8 @@ test('days roll over at midnight in Denver', () => {
   assert.equal(today(new Date(`${START}T07:00:00Z`)), 1);
   assert.equal(today(new Date('2026-12-27T06:59:00Z')), 1);
   assert.equal(today(new Date('2026-12-27T07:01:00Z')), 2);
-  assert.deepEqual(puzzleFor(1), puzzleFor(1 + PUZZLES.length));
+  for (const lap of [1, 2]) assert.deepEqual(puzzleFor(THREES + 1), puzzleFor(1 + THREES + lap * (PUZZLES.length - THREES)));
+  for (let d = THREES + 1; d < 60; d++) assert.equal(cardsFor(d).length, 16);
 });
 
 test('groups and answers are judged', () => {
@@ -40,14 +40,14 @@ test('groups and answers are judged', () => {
   assert.match(judge(day, i, 'Andrew Jackson').error, /already/);
   assert.match(judge(day, i, 'Franklin').error, /Not on/);
   assert.match(judge(day, i, ' ').error, /Type/);
-  for (let d = 1; d <= PUZZLES.length; d++) for (let g = 0; g < 3; g++) for (const r of rareAnswers(d, g)) assert.ok(!judge(d, g, r).error, r);
+  for (let d = 1; d <= PUZZLES.length; d++) for (let g = 0; g < puzzleFor(d).length; g++) for (const r of rareAnswers(d, g)) assert.ok(!judge(d, g, r).error, r);
 });
 
 test('extra words around an answer are fine', () => {
   const ask = (id, text) => { const d = PUZZLES.findIndex(p => p[id]) + 1; return judge(d, puzzleFor(d).findIndex(g => g.id === id), text).name; };
-  assert.equal(ask('parks', 'Zion National Park'), 'Zion');
+  assert.equal(ask('parks', 'Acadia National Park'), 'Acadia');
   assert.equal(ask('painters', 'Vincent van Gogh'), 'Van Gogh');
-  assert.equal(ask('nhl', 'Boston Bruins'), 'Bruins');
+  assert.equal(ask('nfl', 'Denver Broncos'), 'Broncos');
   assert.equal(ask('bones', 'Frontal bone'), 'Frontal');
   assert.equal(ask('composers', 'Antonin Dvorak'), 'Dvořák');
 });
@@ -81,9 +81,3 @@ test('the test version: valid puzzles, fair twists, and answers held to them', (
   assert.equal(trial('puzzle', { puzzle: 99 }), null);
   assert.equal(trial('fifth', { puzzle: 1, group: 9 }), null);
 });
-
-test('drafts have one solution and names from their lists', () => DRAFTS.forEach((p, n) => {
-  assert.equal(Object.keys(p).length, 4);
-  for (const id of Object.keys(p)) for (const c of p[id]) assert.ok(LISTS[id].some(e => e.name === c), `${c} is not in ${id}`);
-  assert.deepEqual(problems(Object.keys(p).map(id => CATEGORIES[id]), Object.values(p)), [], `draft ${n + 1}`);
-}));

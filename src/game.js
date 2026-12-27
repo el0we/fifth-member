@@ -1,5 +1,5 @@
 import { CATEGORIES } from './categories.js';
-import { PUZZLES, TRIALS, START, TIME_ZONE } from './puzzles.js';
+import { PUZZLES, THREES, TRIALS, START, TIME_ZONE } from './puzzles.js';
 
 export const POINTS = [10, 30, 50, 75, 100];
 // Real player data takes over from the estimated tiers once a group has this many answers.
@@ -20,7 +20,7 @@ export function today(now = new Date()) {
 }
 
 export function puzzleFor(day) {
-  const p = day < 0 ? TRIALS[-day - 1] : PUZZLES[(((day - 1) % PUZZLES.length) + PUZZLES.length) % PUZZLES.length];
+  const p = day < 0 ? TRIALS[-day - 1] : PUZZLES[day <= PUZZLES.length ? day - 1 : THREES + (day - 1 - PUZZLES.length) % (PUZZLES.length - THREES)];
   return Object.entries(p).map(([id, cards]) => ({ id, name: CATEGORIES[id].name, cards }));
 }
 

@@ -2,7 +2,7 @@
 
 Live at https://ofakind.elowe.co. The game used to be called Fifth Member. The repo, the Worker and its database keep the name `fifth-member`, because renaming the Worker would start a new, empty database. `fifthmember.elowe.co` forwards to the new address and brings each player's streak along.
 
-A daily puzzle. Sort 12 names into three groups of four, then name a fifth for each. Rarer answers score more.
+A daily puzzle. Sort 16 names into four groups of four. Each match starts a 30-second clock to name a fifth. Rarer answers score more.
 
 ## Put it online
 
@@ -23,7 +23,7 @@ npm test
 
 ## Add a puzzle
 
-Append a line to `src/puzzles.js`: three categories, four names each. Run `npm test`, which fails if a puzzle has more than one solution. Add new puzzles to the end, because reordering them changes today's puzzle. After the last one, the game starts over from the first.
+Append a line to `src/puzzles.js`: four categories, four names each. Run `npm test`, which fails if a puzzle has more than one solution. Add new puzzles to the end, because reordering them changes today's puzzle. After the last one, the game starts over from the first one with four groups.
 
 Categories and their answers are in `src/categories.js`. The gods and car brands lists are open-ended, so add any valid answers players report.
 
@@ -44,7 +44,7 @@ Players can open any earlier day from the menu. Those games send `past: true`: t
 
 ## Test version
 
-`/try` is a trial of the next rules: four groups, and matching one starts a 30-second clock to name a single rare fifth, with a free hint. `/try/?twist` adds a condition to each fifth, revealed when the clock starts. It uses the puzzles in `TRIALS`, saves no plays or answers, and isn't linked from the game. Feedback sent there starts with `[Test version]` on the stats page. Its files are `public/try/`, `src/try.js` and `src/twist.js`. Draft daily puzzles are in `src/drafts.js`.
+`/try` is a trial of the next rules: four groups, and matching one starts a 30-second clock to name a single rare fifth, with a free hint. `/try/?twist` adds a condition to each fifth, revealed when the clock starts. It uses the puzzles in `TRIALS`, saves no plays or answers, and isn't linked from the game. Feedback sent there starts with `[Test version]` on the stats page. Its files are `public/try/`, `src/try.js` and `src/twist.js`.
 
 ## Stats page
 

@@ -1,32 +1,28 @@
-// One puzzle a day, in order, then back to the first.
+// One puzzle a day, in order, then back to the first one with four groups.
 // Append new ones to the end: inserting or reordering changes which puzzle today is.
 // `npm test` checks that every puzzle has exactly one solution.
 export const START = '2026-12-26'; // the date of puzzle 1
 export const TIME_ZONE = 'America/Denver'; // a new puzzle starts at midnight here
 
+export const THREES = 2; // the first two days had three groups. They stay in the archive but never repeat.
 export const PUZZLES = [
-  // Every card is also a first name.
   { presidents: ['Taylor', 'Tyler', 'Carter', 'Grant'], capitals: ['Helena', 'Madison', 'Jackson', 'Austin'], states: ['Virginia', 'Georgia', 'Montana', 'Washington'] },
   { elements: ['Mercury', 'Gold', 'Tin', 'Lead'], romans: ['Saturn', 'Apollo', 'Juno', 'Flora'], constellations: ['Hercules', 'Taurus', 'Aries', 'Gemini'] },
-  { cars: ['Austin', 'Hudson', 'Nash', 'Triumph'], capitals: ['Lincoln', 'Dover', 'Concord', 'Columbia'], presidents: ['Ford', 'Harrison', 'Hayes', 'Nixon'] },
-  { nfl: ['Rams', 'Lions', 'Dolphins', 'Bears'], constellations: ['Aries', 'Lyra', 'Perseus', 'Columba'], capitals: ['Phoenix', 'Columbia', 'Pierre', 'Boise'] },
-  { nato: ['Delta', 'Romeo', 'Lima', 'Quebec'], greek: ['Theta', 'Sigma', 'Kappa', 'Omega'], states: ['Georgia', 'Maine', 'Kansas', 'Delaware'] },
-  { cars: ['Saturn', 'Mercury', 'Pontiac', 'Plymouth'], romans: ['Mars', 'Vulcan', 'Neptune', 'Janus'], elements: ['Cobalt', 'Nickel', 'Neon', 'Copper'] },
-  { presidents: ['Ford', 'Grant', 'Pierce', 'Cleveland'], capitals: ['Lincoln', 'Jackson', 'Madison', 'Phoenix'], constellations: ['Orion', 'Draco', 'Hercules', 'Pegasus'] },
-  { composers: ['Bach', 'Cage', 'Holst', 'Glass'], painters: ['Monet', 'Turner', 'Klimt', 'Hopper'], philosophers: ['Bacon', 'Locke', 'Plato', 'Hume'] },
-  { moons: ['Europa', 'Titan', 'Callisto', 'Io'], shakespeare: ['Titania', 'Oberon', 'Puck', 'Ophelia'], romans: ['Janus', 'Cupid', 'Mars', 'Juno'] },
-  { parks: ['Sequoia', 'Redwood', 'Joshua Tree', 'Everglades'], nba: ['Timberwolves', 'Grizzlies', 'Hawks', 'Hornets'], constellations: ['Cygnus', 'Lupus', 'Leo', 'Aquila'] },
-  { nato: ['Romeo', 'Oscar', 'Charlie', 'Mike'], shakespeare: ['Hamlet', 'Othello', 'Viola', 'Portia'], novelists: ['Austen', 'Dickens', 'Hemingway', 'Tolstoy'] },
-  { shakespeare: ['Helena', 'Albany', 'Duncan', 'Orlando'], capitals: ['Juneau', 'Boise', 'Olympia', 'Pierre'], parks: ['Olympic', 'Denali', 'Glacier', 'Acadia'] },
-  { scientists: ['Galileo', 'Hubble', 'Kepler', 'Hawking'], moons: ['Titan', 'Pandora', 'Atlas', 'Triton'], elements: ['Uranium', 'Plutonium', 'Helium', 'Hydrogen'] },
-  { presidents: ['Washington', 'Cleveland', 'Monroe', 'Taft'], states: ['Virginia', 'Georgia', 'Montana', 'Nevada'], parks: ['Theodore Roosevelt', 'Shenandoah', 'Virgin Islands', 'Indiana Dunes'] },
-  { greek: ['Pi', 'Rho', 'Chi', 'Tau'], painters: ['Klee', 'Goya', 'Dalí', 'Miró'], elements: ['Tin', 'Zinc', 'Iron', 'Neon'] },
-  { bones: ['Femur', 'Ulna', 'Sternum', 'Patella'], philosophers: ['Socrates', 'Kant', 'Nietzsche', 'Sartre'], composers: ['Mozart', 'Verdi', 'Chopin', 'Vivaldi'] },
-  { elements: ['Titanium', 'Radium', 'Krypton', 'Helium'], moons: ['Titania', 'Phoebe', 'Calypso', 'Miranda'], constellations: ['Phoenix', 'Hydra', 'Pegasus', 'Draco'] },
-  { parks: ['Mammoth Cave', 'Glacier Bay', 'Death Valley', 'Crater Lake'], nhl: ['Mammoth', 'Avalanche', 'Kraken', 'Hurricanes'], constellations: ['Crater', 'Orion', 'Ursa Major', 'Lynx'] },
-  { romans: ['Vulcan', 'Victoria', 'Aurora', 'Flora'], moons: ['Pan', 'Rhea', 'Hyperion', 'Prometheus'], cars: ['Saturn', 'Mercury', 'Geo', 'Tucker'] },
-  { composers: ['Haydn', 'Wagner', 'Brahms', 'Ravel'], shakespeare: ['Beatrice', 'Sebastian', 'Jessica', 'Edmund'], presidents: ['Carter', 'Tyler', 'Grant', 'Wilson'] },
-  { philosophers: ['Pascal', 'Descartes', 'Confucius', 'Rousseau'], scientists: ['Newton', 'Curie', 'Pasteur', 'Mendel'], shakespeare: ['King Lear', 'Prospero', 'Duncan', 'Malcolm'] },
+  // Four groups from here. Monday, December 28 is the first.
+  { states: ['Texas', 'Florida', 'Maine', 'Ohio'], dogs: ['Bulldog', 'Corgi', 'Dachshund', 'Rottweiler'], cheeses: ['Cheddar', 'Mozzarella', 'Parmesan', 'Gouda'], instruments: ['Guitar', 'Piano', 'Trumpet', 'Violin'] },
+  { countries: ['Turkey', 'Brazil', 'Egypt', 'Canada'], birds: ['Eagle', 'Robin', 'Penguin', 'Owl'], typesofnut_2764: ['Almond', 'Pecan', 'Walnut', 'Pistachio'], gems: ['Ruby', 'Emerald', 'Diamond', 'Pearl'] },
+  { elements: ['Gold', 'Silver', 'Oxygen', 'Mercury'], romans: ['Jupiter', 'Venus', 'Neptune', 'Cupid'], trees: ['Oak', 'Maple', 'Pine', 'Willow'], bones: ['Femur', 'Pelvis', 'Fibula', 'Humerus'] },
+  { presidents: ['Washington', 'Lincoln', 'Kennedy', 'Obama'], capitals: ['Phoenix', 'Austin', 'Denver', 'Boston'], constellations: ['Orion', 'Leo', 'Gemini', 'Pegasus'], countries: ['Japan', 'Kenya', 'Peru', 'Norway'] },
+  { myth: ['Zeus', 'Hercules', 'Medusa', 'Achilles'], moons: ['Titan', 'Europa', 'Phobos', 'Triton'], parks: ['Yellowstone', 'Zion', 'Glacier', 'Everglades'], composers: ['Mozart', 'Beethoven', 'Bach', 'Chopin'] },
+  { shakespeare: ['Romeo', 'Juliet', 'Hamlet', 'Othello'], nato: ['Oscar', 'Victor', 'Charlie', 'Golf'], painters: ['Picasso', 'Monet', 'Michelangelo', 'Rembrandt'], novelists: ['Dickens', 'Twain', 'Austen', 'Orwell'] },
+  { scientists: ['Einstein', 'Darwin', 'Pascal', 'Descartes'], philosophers: ['Plato', 'Socrates', 'Nietzsche', 'Confucius'], greek: ['Alpha', 'Beta', 'Omega', 'Pi'], nfl: ['Cowboys', 'Eagles', 'Saints', 'Lions'] },
+  { pasta: ['Spaghetti', 'Macaroni', 'Lasagna', 'Ravioli'], states: ['California', 'Alaska', 'Colorado', 'Hawaii'], birds: ['Flamingo', 'Parrot', 'Crow', 'Duck'], instruments: ['Flute', 'Harp', 'Banjo', 'Saxophone'] },
+  { countries: ['China', 'Italy', 'Greece', 'Mexico'], gems: ['Sapphire', 'Amber', 'Opal', 'Jade'], dogs: ['Chihuahua', 'Labrador', 'Dalmatian', 'Greyhound'], cheeses: ['Brie', 'Feta', 'Swiss', 'Provolone'] },
+  { trees: ['Redwood', 'Sequoia', 'Spruce', 'Magnolia'], parks: ['Yosemite', 'Arches', 'Olympic', 'Denali'], bones: ['Skull', 'Rib', 'Tibia', 'Patella'], myth: ['Poseidon', 'Athena', 'Narcissus', 'Pandora'] },
+  { elements: ['Helium', 'Iron', 'Carbon', 'Copper'], romans: ['Mars', 'Apollo', 'Saturn', 'Mercury'], constellations: ['Taurus', 'Aries', 'Pisces', 'Cassiopeia'], nba: ['Rockets', 'Suns', 'Magic', 'Heat'] },
+  { composers: ['Vivaldi', 'Handel', 'Tchaikovsky', 'Brahms'], painters: ['Van Gogh', 'Warhol', 'Da Vinci', 'Dalí'], instruments: ['Cello', 'Clarinet', 'Tuba', 'Harmonica'], scientists: ['Newton', 'Tesla', 'Galileo', 'Curie'] },
+  { novelists: ['Hemingway', 'Tolkien', 'Rowling', 'Wilde'], shakespeare: ['Macbeth', 'Falstaff', 'Iago', 'Brutus'], moons: ['Miranda', 'Ariel', 'Titania', 'Callisto'], capitals: ['Helena', 'Santa Fe', 'Nashville', 'Honolulu'] },
+  { philosophers: ['Kant', 'Marx', 'Locke', 'Bacon'], greek: ['Gamma', 'Sigma', 'Theta', 'Delta'], nato: ['Foxtrot', 'Echo', 'Kilo', 'Whiskey'], countries: ['Cuba', 'Jordan', 'India', 'Ireland'] },
 ];
 
 // Only for the test version at /try.
