@@ -79,6 +79,7 @@ function draw() {
     $('clue').textContent = g.clue ?? ''; $('nudge').hidden = GROUPS() < 4; $('nudge').disabled = !!g.clue;
   } else if (view === 'res') {
     const n = pick?.points ?? 0;
+    $('next').textContent = 'Continue';
     $('hit').style.setProperty('--d', SIZE[n] + 'px'); $('hit').className = n ? '' : 'none';
     $('pts').textContent = n; $('what').textContent = pick?.name ?? ''; $('tier').textContent = pick ? TIER[pick.tier] : 'No fifth this time';
   } else if (view === 'end') {
@@ -109,7 +110,7 @@ function tick() {
 
 function finish(pick) {
   clearInterval(timer);
-  last().pick = pick; S.phase = 'res'; draw(); $('next').focus(); report();
+  last().pick = pick; S.phase = 'res'; draw(); $('next').focus(); report(); countDown();
 }
 
 // Whatever is typed when the clock runs out still counts if it's valid.
@@ -163,7 +164,22 @@ const lock = show => send(async () => {
 $('form').onsubmit = e => { e.preventDefault(); if (S.phase === 'ask') lock(t => { $('msg').textContent = t; $('ans').select(); }); };
 $('nudge').onclick = () => { if (S.phase === 'ask') send(async () => { last().clue = (await api('clue', { group: last().group })).clue; draw(); $('ans').focus({ preventScroll: true }); }, t => $('msg').textContent = t); };
 $('pass').onclick = () => { if (!busy) { S.n.passes++; finish(null); } };
+// The last four need no sorting, so their clock starts by itself. Otherwise there'd be time to look up an answer.
+let count;
+const lastNext = () => S.phase === 'res' && S.solved.length === GROUPS() - 1 && GROUPS() === 4;
+function countDown() {
+  clearInterval(count);
+  if (!lastNext()) return;
+  let n = 4;
+  const step = () => { if (!lastNext()) return clearInterval(count); if (!n) { clearInterval(count); return lastFour(); } $('next').textContent = `Last four in ${n--}…`; };
+  count = setInterval(step, 1000); step();
+}
+function lastFour() {
+  clearInterval(count);
+  send(async () => { const r = await api('check', { cards: open() }); if (lastNext()) solve({ group: r.group, name: r.name, cards: r.cards }); }, () => { $('next').textContent = 'Couldn’t connect. Try again'; });
+}
 $('next').onclick = async () => {
+  if (lastNext()) return lastFour();
   if (S.solved.length === GROUPS()) {
     S.phase = 'end';
     if (S.past) save('pastScores', { ...load('pastScores', {}), [S.day]: total() });
@@ -218,10 +234,10 @@ $('days').onclick = e => {
   if (d) send(async () => {
     const old = load('past', null);
     S = old?.day === d && old.phase !== 'end' ? old : { ...fresh(await api(`puzzle?day=${d}`)), past: true };
-    panel = ''; draw(); tick(); scrollTo(0, 0);
+    panel = ''; draw(); tick(); countDown(); scrollTo(0, 0);
   }, t => { $('pastMsg').textContent = t; });
 };
-function toToday() { S = load('game', null); if (S?.day !== T) return location.reload(); panel = ''; draw(); tick(); scrollTo(0, 0); }
+function toToday() { S = load('game', null); if (S?.day !== T) return location.reload(); panel = ''; draw(); tick(); countDown(); scrollTo(0, 0); }
 $('today').onclick = $('back').onclick = toToday;
 $('share').onclick = async () => {
   try {
@@ -243,7 +259,7 @@ async function start() {
     // Skip it for anyone who has already played.
     if (!load('seen', 0) && !S.began && !S.solved.length && !Object.keys(load('history', {})).length) panel = 'guide';
     if (S.phase === 'end') countOnes();
-    draw(); tick(); if (S.phase === 'end') recap();
+    draw(); tick(); countDown(); if (S.phase === 'end') recap();
   } catch (e) { $('say').textContent = 'Couldn’t load today’s puzzle. Reload to try again.'; }
 }
 start();

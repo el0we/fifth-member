@@ -98,7 +98,7 @@ function tick() {
   };
   timer = setInterval(step, 100); step();
 }
-function finish(pick) { clearInterval(timer); now().pick = pick; S.phase = 'res'; draw(); scrollTo(0, 0); $('next').focus({ preventScroll: true }); }
+function finish(pick) { clearInterval(timer); now().pick = pick; S.phase = 'res'; draw(); scrollTo(0, 0); $('next').focus({ preventScroll: true }); countDown(); }
 const lock = show => send(async () => {
   const r = await api('fifth', { group: now().group, answer: $('ans').value });
   if (r.ok) finish({ name: r.name, tier: r.tier, points: r.points }); else show(r.message);
@@ -112,7 +112,22 @@ async function timeUp() {
 $('form').onsubmit = e => { e.preventDefault(); if (S.phase === 'ask') lock(t => { $('msg').textContent = t; $('ans').select(); }); };
 $('nudge').onclick = () => { if (S.phase === 'ask') send(async () => { now().clue = (await api('clue', { group: now().group })).clue; draw(); $('ans').focus({ preventScroll: true }); }, t => { $('msg').textContent = t; }); };
 $('pass').onclick = () => { if (!busy) finish(null); };
+// The last four need no sorting, so their clock starts by itself. Otherwise there'd be time to look up an answer.
+let count;
+const lastNext = () => S.phase === 'res' && S.solved.length === GROUPS - 1;
+function countDown() {
+  clearInterval(count);
+  if (!lastNext()) return;
+  let n = 4;
+  const step = () => { if (!lastNext()) return clearInterval(count); if (!n) { clearInterval(count); return lastFour(); } $('next').textContent = `Last four in ${n--}…`; };
+  count = setInterval(step, 1000); step();
+}
+function lastFour() {
+  clearInterval(count);
+  send(async () => { const r = await api('check', { cards: open() }); if (lastNext()) solve({ group: r.group, name: r.name, cards: r.cards, twist: r.twist }); }, () => { $('next').textContent = 'Couldn’t connect. Try again'; });
+}
 $('next').onclick = () => {
+  if (lastNext()) return lastFour();
   if (S.solved.length === GROUPS) { S.phase = 'end'; draw(); scrollTo(0, 0); return recap(); }
   S.phase = 'board';
   if (S.solved.length === GROUPS - 1) S.sel = open();
@@ -137,4 +152,4 @@ async function begin(n) {
 }
 const old = load(KEY, null);
 guide = !load('trySeen2', 0);
-if (old?.cards?.length === GROUPS * 4 && old.solved) { S = old; draw(); tick(); if (S.phase === 'end') recap(); } else begin(1);
+if (old?.cards?.length === GROUPS * 4 && old.solved) { S = old; draw(); tick(); countDown(); if (S.phase === 'end') recap(); } else begin(1);
