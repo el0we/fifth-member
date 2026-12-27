@@ -120,7 +120,7 @@ $('draft').onsubmit = e => {
     if (k.some(y => seen.has(y))) { repeats.push(x); return false; }
     k.forEach(y => seen.add(y)); return true;
   }).join('|'));
-  if (entries({ tiers }).length < 12) { $('draftMsg').textContent = 'A topic needs at least 12 answers: four cards and eight fifth members.'; return; }
+  if (entries({ tiers }).length < 12) { $('draftMsg').textContent = 'A topic needs at least 12 answers: four cards and eight possible fifths.'; return; }
   if (Object.entries(library()).some(([i, t]) => i !== d.id && norm(t.name) === norm(name))) { $('draftMsg').textContent = 'There’s already a topic with that name.'; return; }
   const id = d.id ?? `${norm(name).slice(0, 24) || 'topic'}_${uid().slice(0, 4)}`;
   put('topics', id, { name, lastName: d.lastName, tiers, at: Date.now() }).then(() => {

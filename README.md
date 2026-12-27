@@ -1,8 +1,8 @@
-# Fifth Member
+# Of a Kind
 
-Live at https://fifthmember.elowe.co
+Live at https://ofakind.elowe.co. The game used to be called Fifth Member. The repo, the Worker and its database keep the name `fifth-member`, because renaming the Worker would start a new, empty database. `fifthmember.elowe.co` forwards to the new address and brings each player's streak along.
 
-A daily puzzle. Sort 12 names into three bands of four, then name a fifth member of each. Rarer answers score more.
+A daily puzzle. Sort 12 names into three groups of four, then name a fifth for each. Rarer answers score more.
 
 ## Put it online
 
@@ -33,8 +33,8 @@ Categories and their answers are in `src/categories.js`. The gods and car brands
 
 ## How scoring works
 
-- Sorting starts at 100. A wrong band costs 20 and a hint costs 40.
-- A fifth member scores 10, 30, 50, 75 or 100.
+- Sorting starts at 100. A wrong group costs 20 and a hint costs 40.
+- A fifth scores 10, 30, 50, 75 or 100.
 - Scores use the estimated tiers until 30 people have answered that group that day. After that, they use the share of earlier players who gave the same answer. The threshold is `MIN_ANSWERS` in `src/game.js`.
 - A player's first valid answer is final. Its score doesn't change later.
 
@@ -43,7 +43,7 @@ Categories and their answers are in `src/categories.js`. The gods and car brands
 `/stats` shows players, finish and return rates, puzzle difficulty, popular answers and rejected answers. Only people allowed by the `fifthmember` application in Cloudflare Access can open it. To set that up again:
 
 1. In Cloudflare, open **Zero Trust > Access controls > Applications**, choose **Create new application**, then **Self-hosted and private**.
-2. Add a public hostname: domain `fifthmember.elowe.co`, path `stats`.
+2. Add a public hostname: domain `ofakind.elowe.co`, path `stats`.
 3. Add an Allow policy with your own email address only.
 4. Copy the application's **AUD tag** into `ACCESS_AUD` in `wrangler.jsonc`, and your team address (`https://<team>.cloudflareaccess.com`, no slash at the end) into `ACCESS_TEAM_URL`. Push.
 

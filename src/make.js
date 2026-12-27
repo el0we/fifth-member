@@ -28,7 +28,7 @@ export function problems(topics, groups) {
   if (out.length) return out;
   const n = solutions(topics, groups);
   if (n !== 1) out.push(`This can be solved ${n} ways. Change a card.`);
-  topics.forEach(t => { const left = entries(t).filter(e => !cards.some(c => norm(c) === norm(e.name))).length; if (left < 8) out.push(`${t.name} has only ${left} fifth members left.`); });
+  topics.forEach(t => { const left = entries(t).filter(e => !cards.some(c => norm(c) === norm(e.name))).length; if (left < 8) out.push(`${t.name} has only ${left} possible fifths left.`); });
   return out;
 }
 

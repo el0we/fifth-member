@@ -1,10 +1,24 @@
-const TIER = ['Headliner', 'Regular', 'B-side', 'Deep cut', 'Rare pressing'];
+const TIER = ['Everyone says it', 'Well known', 'Nicely done', 'Rare', 'One of a kind'];
+const SIZE = { 0: 150, 10: 150, 30: 190, 50: 240, 75: 310, 100: 430 }, SMALL = { 0: 46, 10: 46, 30: 54, 50: 62, 75: 74, 100: 86 }; // rarer answers get bigger circles
 const SECONDS = 30, GROUPS = 3, MAX = 100 + 100 * GROUPS;
 const $ = id => document.getElementById(id), slots = [...document.querySelectorAll('.slot')];
 
 // Saved on this device only. The game still works if storage is blocked.
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+// Players who came from the old address bring their streak and today's game with them.
+if (location.hash.startsWith('#m=')) {
+  try {
+    const m = JSON.parse(decodeURIComponent(location.hash.slice(3)));
+    if (new URL(document.referrer).hostname === 'fifthmember.elowe.co' && !Object.keys(load('history', {})).length && !load('game', null)?.began) {
+      if (/^[\w-]{8,64}$/.test(m.player)) save('player', m.player);
+      if (Object.entries(m.history ?? {}).every(([d, n]) => d > 0 && Number.isFinite(n))) save('history', m.history ?? {});
+      if (m.game?.day && ['cards', 'sel', 'solved', 'tried'].every(k => Array.isArray(m.game[k]))) save('game', m.game);
+      if (m.seen) save('seen', 1);
+    }
+  } catch {}
+  history.replaceState(null, '', location.pathname);
+}
 const player = load('player', null) ?? crypto.randomUUID();
 save('player', player);
 
@@ -40,47 +54,47 @@ function streak() {
 
 function draw() {
   save('game', S);
-  const ph = S.phase, ask = ph === 'ask' || ph === 'res', g = last();
-  const up = ask ? g.cards : ph === 'board' ? S.sel : [], pick = ph === 'res' ? g.pick : null;
-  $('board').hidden = ph !== 'board'; $('ask').hidden = !ask; $('end').hidden = ph !== 'end';
-  $('help').hidden = ask || guide; $('guide').hidden = !guide; $('stage').hidden = guide;
-  if (guide) $('board').hidden = $('end').hidden = true;
-  $('score').textContent = ph === 'end' ? `Puzzle ${S.day}` : `${fifths()} points`;
-  slots.forEach((el, i) => {
-    const t = i < 4 ? up[i] : pick?.name;
-    el.classList.toggle('on', ph === 'end' ? i < 4 || fifths() > 0 : !!t);
-    el.querySelector('span').textContent = t || (i === 4 && ph !== 'end' ? '?' : '');
-    if (i < 4) { el.disabled = ph !== 'board' || !t; el.setAttribute('aria-label', t ? `Take ${t} off stage` : 'Empty spot'); }
-  });
-  if (ph === 'board') {
-    $('how').hidden = S.solved.length > 0;
-    $('cards').innerHTML = open().filter(c => !S.sel.includes(c)).map(c => `<button data-t="${esc(c)}">${esc(c)}</button>`).join('');
-    $('say').textContent = S.say || `Sorting score: ${S.sort}`;
+  const ph = S.phase, view = guide ? 'guide' : ph, g = last(), pick = g?.pick;
+  document.body.dataset.view = view;
+  for (const v of ['guide', 'board', 'ask', 'res', 'end']) $(v).hidden = v !== view;
+  $('help').hidden = ph === 'ask' || ph === 'res' || guide;
+  $('score').textContent = guide ? '' : ph === 'end' ? `Puzzle ${S.day}` : `${fifths()} points`;
+  if (view === 'board') {
+    slots.forEach((el, i) => {
+      const t = S.sel[i];
+      el.textContent = t ?? ''; el.classList.toggle('on', !!t); el.disabled = !t;
+      el.setAttribute('aria-label', t ? `Take back ${t}` : 'Empty spot');
+    });
+    $('cards').innerHTML = open().map(c => `<button data-t="${esc(c)}" aria-pressed="${S.sel.includes(c)}">${esc(c)}</button>`).join('');
+    $('say').textContent = S.say || (S.solved.length || S.sel.length || S.sort < 100 ? `Sorting score: ${S.sort}` : 'Pick four that belong together.');
     $('submit').disabled = S.sel.length !== 4; $('clear').disabled = !S.sel.length;
-    $('done').innerHTML = S.solved.map(g => `<p><b>${esc(g.name)}</b>: ${esc(g.cards.join(', '))}${g.pick ? ` and <b>${esc(g.pick.name)}</b>, ${g.pick.points} points` : ''}</p>`).join('');
-  } else if (ph === 'end') {
+    $('done').innerHTML = S.solved.map(g => `<p><b>${esc(g.name)}</b>: ${esc(g.cards.join(', '))}${g.pick ? ` and <b>${esc(g.pick.name)}</b>, ${esc(g.pick.points)} points` : ''}</p>`).join('');
+  } else if (view === 'ask') {
+    $('cat').textContent = g.name; $('names').textContent = g.cards.join(', ');
+  } else if (view === 'res') {
+    const n = pick?.points ?? 0;
+    $('hit').style.setProperty('--d', SIZE[n] + 'px'); $('hit').className = n ? '' : 'none';
+    $('pts').textContent = n; $('what').textContent = pick?.name ?? ''; $('tier').textContent = pick ? TIER[pick.tier] : 'No fifth this time';
+  } else if (view === 'end') {
     const n = streak();
-    $('total').textContent = `${total()} / ${MAX}`;
-    $('split').textContent = `Sorting ${S.sort} of 100, fifth members ${fifths()} of ${100 * GROUPS}.`;
+    $('total').textContent = total();
+    $('split').textContent = `out of ${MAX}, with ${S.sort} for sorting`;
     $('streak').textContent = `${n > 1 ? `You’re on a ${n}-day streak. ` : ''}A new puzzle starts at midnight Mountain Time.`;
-    $('sum').innerHTML = [...S.solved].sort((a, b) => a.group - b.group).map(g => {
-      const rare = (S.recap?.[g.group].rare ?? []).filter(x => x !== g.pick?.name);
-      return `<div><b>${esc(g.name)}</b><p>${g.pick ? `You added <b>${esc(g.pick.name)}</b> for ${g.pick.points}.` : 'No fifth member.'}${rare.length ? ` Rare answers include ${esc(rare.join(', '))}.` : ''}</p></div>`;
+    $('sum').innerHTML = inOrder().map(g => {
+      const p = g.pick?.points ?? 0, rare = (S.recap?.[g.group]?.rare ?? []).filter(x => x !== g.pick?.name).slice(0, 2);
+      return `<div><i class="${p ? '' : 'none'}" style="--d:${SMALL[p] ?? 46}px">${esc(p)}</i><div><b>${esc(g.pick?.name ?? 'No fifth')}</b><p>${esc(g.name)}</p>${p === 100 ? '<p class="r">One of a kind</p>' : rare.length ? `<p class="r">Rarer: ${esc(rare.join(', '))}</p>` : ''}</div></div>`;
     }).join('');
-  } else {
-    const r = ph === 'res';
-    $('cat').textContent = g.name; $('form').hidden = r; $('res').hidden = !r;
-    if (r) { $('pts').textContent = pick ? '+' + pick.points : '0'; $('what').textContent = pick ? `${pick.name}: ${TIER[pick.tier]}` : 'No fifth member this time.'; }
   }
 }
+const inOrder = () => [...S.solved].sort((a, b) => a.group - b.group);
 
 function tick() {
   clearInterval(timer);
   if (S.phase !== 'ask') return;
-  const bar = document.querySelector('#bar i');
   const step = () => {
     const left = Math.max(0, (S.ends - Date.now()) / 1000);
-    bar.style.width = Math.min(100, left / SECONDS * 100) + '%';
+    $('bar').style.strokeDasharray = `${Math.min(100, left / SECONDS * 100)} 100`;
+    $('left').textContent = `${Math.ceil(left)} seconds`;
     if (!left && !busy) { S.n.timeouts++; finish(null); } // an answer already on its way still counts
   };
   timer = setInterval(step, 100); step();
@@ -106,12 +120,14 @@ const say = t => { S.say = t; draw(); };
 
 $('cards').onclick = e => {
   const t = e.target.dataset.t;
-  if (!t || busy || S.sel.length > 3) return;
+  if (!t || busy) return;
+  if (S.sel.includes(t)) { S.sel = S.sel.filter(x => x !== t); return say(''); }
+  if (S.sel.length > 3) return;
   if (!S.began) { S.began = true; report(); }
   S.sel.push(t); say('');
   if (S.sel.length === 4) $('submit').focus({ preventScroll: true });
 };
-slots.slice(0, 4).forEach((el, i) => el.onclick = () => { if (S.phase === 'board' && !busy) { S.sel.splice(i, 1); say(''); } });
+slots.forEach((el, i) => el.onclick = () => { if (S.phase === 'board' && !busy) { S.sel.splice(i, 1); say(''); } });
 $('clear').onclick = () => { if (!busy) { S.sel = []; say(''); } };
 $('hint').onclick = () => send(async () => {
   const g = await api('hint', { solved: S.solved.map(x => x.group) });
@@ -123,7 +139,7 @@ $('submit').onclick = () => {
   send(async () => {
     const r = await api('check', { cards: S.sel });
     if (r.ok) return solve({ group: r.group, name: r.name, cards: r.cards });
-    S.tried.push(key); S.n.wrong++; S.sort = Math.max(0, S.sort - 20); say(`They don’t play together. Sorting score: ${S.sort}`); report();
+    S.tried.push(key); S.n.wrong++; S.sort = Math.max(0, S.sort - 20); say(`Not four of a kind. Sorting score: ${S.sort}`); report();
   }, say);
 };
 $('form').onsubmit = e => {
@@ -147,10 +163,6 @@ $('next').onclick = async () => {
 };
 async function recap() { if (!S.recap) try { S.recap = await api('recap', {}); draw(); } catch {} }
 // The how-to: shown first to new players, and from the header any time the clock isn't running.
-const demo = $('stage').cloneNode(true);
-demo.removeAttribute('id'); demo.className = 'stage'; demo.inert = true;
-demo.querySelectorAll('.slot').forEach((el, i) => { el.classList.add('on'); el.querySelector('span').textContent = ['Beagle', 'Poodle', 'Boxer', 'Pug', 'Basenji'][i]; });
-$('demo').append(demo);
 function showGuide(on) {
   guide = on;
   $('play').textContent = S.phase === 'end' ? 'Back to my score' : S.began ? 'Back to the game' : 'Play today’s puzzle';
@@ -160,7 +172,7 @@ $('help').onclick = () => { if (!busy) { showGuide(true); $('play').focus({ prev
 $('play').onclick = () => { save('seen', 1); showGuide(false); };
 
 $('copy').onclick = async () => {
-  const t = `Fifth Member ${S.day}: ${total()}/${MAX}\nSorting: ${S.sort}\n` + [...S.solved].sort((a, b) => a.group - b.group).map((g, i) => `Band ${i + 1}: ${g.pick ? `${TIER[g.pick.tier]} (${g.pick.points})` : 'no fifth'}`).join('\n') + `\n${location.origin}`;
+  const t = `Of a Kind ${S.day}: ${total()}/${MAX}\n` + inOrder().map(g => `⬛⬛⬛⬛${g.pick ? '🟠' : '⚪'} ${g.pick?.points ?? 0}`).join('\n') + `\n${location.origin}`;
   try { await navigator.clipboard.writeText(t); $('copied').textContent = 'Copied, with no spoilers.'; }
   catch { $('copied').style.whiteSpace = 'pre-line'; $('copied').textContent = t; }
 };

@@ -1,25 +1,25 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<title>Fifth Member stats</title><link rel="icon" href="/icon.svg">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Figtree:wght@400;600;800&display=swap">
+<title>Of a Kind stats</title><link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;700;800&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff8e6,#1f1510);--ink:light-dark(#1f1510,#fdeccb);--line:light-dark(#1f151033,#fdeccb33)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111);--ink:light-dark(#111,#fff);--line:light-dark(#0002,#fff3)}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
-header{background:#f7bd32;color:#1f1510;padding:20px 16px}header>*,main{max-width:960px;margin-inline:auto!important}main{padding:8px 16px 48px}
-h1,h2,.key b{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.05}h1{font-size:36px}h2{font-size:26px;margin:36px 0 8px}h3{font-size:17px;margin:20px 0 4px}p{margin:0 0 10px;max-width:68ch}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Onest,system-ui,sans-serif}
+header{background:#ff5533;color:#111;padding:20px 16px}header>*,main{max-width:960px;margin-inline:auto!important}main{padding:8px 16px 48px}
+h1,h2,.key b{font-family:Onest,system-ui,sans-serif;font-weight:800;letter-spacing:-.02em;line-height:1.05}h1{font-size:36px}h2{font-size:26px;margin:36px 0 8px}h3{font-size:17px;margin:20px 0 4px}p{margin:0 0 10px;max-width:68ch}
 header p{max-width:960px}
 .keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px;margin-top:16px}.key b{display:block;font-size:40px}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}th{font-size:14px}th:first-child,td:first-child{text-align:left;white-space:normal}
 #days td{white-space:nowrap}
 .groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:0 28px}
-select{font:600 16px Figtree,system-ui,sans-serif;min-height:44px;padding:0 10px;border-radius:8px;border:2px solid var(--ink);background:var(--bg);color:var(--ink)}:focus-visible{outline:3px solid #7fa8f5;outline-offset:2px}
+select{font:600 16px Onest,system-ui,sans-serif;min-height:44px;padding:0 10px;border-radius:8px;border:2px solid var(--ink);background:var(--bg);color:var(--ink)}:focus-visible{outline:3px solid #2f6bff;outline-offset:2px}
 </style></head><body>
-<header><h1>Fifth Member stats</h1><p id="state" role="status">Loading…</p><div class="keys" id="keys"></div></header>
+<header><h1>Of a Kind stats</h1><p id="state" role="status">Loading…</p><div class="keys" id="keys"></div></header>
 <main id="main" hidden>
 <h2>Rejected answers</h2><p>What players typed that the game refused, over the last 30 days. Look here for missing answers and common misspellings.</p><div id="rejects"></div>
 <h2>One day</h2><label>Puzzle <select id="day"></select></label><p id="quits" style="margin-top:12px"></p><div class="groups" id="groups"></div>
-<h2>Every day</h2><p>Scores, wrong bands and hints are averages for players who finished. “No fifth” is the share of bands where time ran out or the player passed.</p><div class="scroll" id="days"></div>
+<h2>Every day</h2><p>Scores, wrong groups and hints are averages for players who finished. “No fifth” is the share of groups where time ran out or the player passed.</p><div class="scroll" id="days"></div>
 </main>
 <script type="module">
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -37,10 +37,10 @@ async function load(day) {
   $('rejects').innerHTML = table(['Answer', 'Topic', 'Times'], D.rejects.map(r => [r.answer, r.topic, r.n]), 'None yet.');
   $('day').innerHTML = Array.from({ length: D.today }, (_, i) => D.today - i).map(d => `<option value="${d}"${d === D.day ? ' selected' : ''}>${d}, ${date(d)}</option>`).join('');
   const q = D.quits, open = q.reduce((a, b) => a + b, 0);
-  $('quits').textContent = open ? `${open} started but ${D.day === D.today ? 'haven’t finished yet' : 'didn’t finish'}: ${['before the first band', 'after one band', 'after two bands', 'on the last fifth member'].map((l, i) => q[i] ? `${q[i]} ${l}` : '').filter(Boolean).join(', ')}.` : 'Everyone who started has finished.';
+  $('quits').textContent = open ? `${open} started but ${D.day === D.today ? 'haven’t finished yet' : 'didn’t finish'}: ${['before the first group', 'after one group', 'after two groups', 'on the last fifth'].map((l, i) => q[i] ? `${q[i]} ${l}` : '').filter(Boolean).join(', ')}.` : 'Everyone who started has finished.';
   if (!D.days.some(d => d.day === D.day)) $('quits').textContent = 'No tracked plays on this day.';
   $('groups').innerHTML = D.groups.map(g => { const n = g.answers.reduce((a, b) => a + b.n, 0); return `<div><h3>${esc(g.name)}</h3><p>${esc(g.cards.join(', '))}</p>${table(['Fifth', 'Share', 'Estimate'], g.answers.map(a => [a.answer, `${pct(a.n, n)} (${a.n})`, a.estimate ?? '–']), 'No answers yet.')}</div>`; }).join('');
-  $('days').innerHTML = table(['Day', 'Started', 'Finished', 'Score', 'Wrong bands', 'Hints', 'No fifth'], D.days.map(d => [`${d.day}, ${date(d.day)}`, d.started, `${d.finished} (${pct(d.finished, d.started)})`, num(d.score, 0), num(d.wrong), num(d.hints), pct(d.timeouts + d.passes, d.bands)]), 'No plays yet.');
+  $('days').innerHTML = table(['Day', 'Started', 'Finished', 'Score', 'Wrong groups', 'Hints', 'No fifth'], D.days.map(d => [`${d.day}, ${date(d.day)}`, d.started, `${d.finished} (${pct(d.finished, d.started)})`, num(d.score, 0), num(d.wrong), num(d.hints), pct(d.timeouts + d.passes, d.bands)]), 'No plays yet.');
   $('main').hidden = false;
 }
 $('day').onchange = e => load(e.target.value);
