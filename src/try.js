@@ -1,4 +1,5 @@
 // The test version at /try: sorting has no clock, then three fast questions, each with a secret twist.
+// Players name as many as they can, then pick the one they think is rarest. Only that one scores.
 // It has its own puzzles and saves nothing, so it can't affect the live game.
 import { TRIALS } from './puzzles.js';
 import { norm, puzzleFor, cardsFor, matchGroup, judge, score } from './game.js';
@@ -22,12 +23,25 @@ export function trial(path, b) {
   if (!groups[b.group]) return null;
   const twist = twistsFor(day)[b.group];
   if (path === 'twist') return { twist: twist.text };
-  if (path === 'clue') return { clue: clue(day, b.group) };
-  if (path === 'fifth') {
-    const pick = judge(day, b.group, b.answer ?? '');
-    if (pick.error) return { ok: false, message: pick.error.replace('today’s', 'the') };
-    if (!twist.fits(norm(pick.name))) return { ok: false, message: `${pick.name} ${twist.miss}. Try another.` };
-    return { ok: true, name: pick.name, ...score(pick.tier) };
+  // A valid name for this question, or why not.
+  const read = text => {
+    const pick = judge(day, b.group, text ?? '');
+    if (pick.error) return { message: pick.error.replace('today’s', 'the') };
+    return twist.fits(norm(pick.name)) ? { pick } : { message: `${pick.name} ${twist.miss}. Try another.` };
+  };
+  const names = Array.isArray(b.names) ? b.names.slice(0, 60) : [];
+  if (path === 'clue') return { clue: clue(day, b.group, names) };
+  // No points here, so players have to judge for themselves which is the rarest.
+  if (path === 'name') {
+    const { pick, message } = read(b.answer);
+    if (!pick) return { ok: false, message };
+    return names.includes(pick.name) ? { ok: false, message: `You already have ${pick.name}.` } : { ok: true, name: pick.name };
+  }
+  // The player's choice is final: show what every name was worth.
+  if (path === 'choose') {
+    const list = names.flatMap(n => { const { pick } = read(n); return pick?.name === n ? [{ name: n, ...score(pick.tier) }] : []; });
+    const pick = list.find(x => x.name === b.choice);
+    return pick ? { pick, others: list.filter(x => x !== pick).sort((x, y) => y.points - x.points) } : null;
   }
   return null;
 }

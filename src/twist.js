@@ -36,8 +36,8 @@ export function twistsFor(day) {
 }
 
 // A nudge toward one well-known answer: "Co_____". It scores low by itself, so a hint needs no penalty.
-export function clue(day, group) {
-  const { answers } = twistsFor(day)[group], easy = Math.min(...answers.map(e => e.tier)), pool = answers.filter(e => e.tier === easy);
+export function clue(day, group, taken = []) {
+  const all = twistsFor(day)[group].answers, left = all.filter(e => !taken.includes(e.name)), answers = left.length ? left : all, easy = Math.min(...answers.map(e => e.tier)), pool = answers.filter(e => e.tier === easy);
   const name = pool[hash(`${day}/${group}/clue`) % pool.length].name, show = norm(name).length > 4 ? 2 : 1;
   let n = 0;
   return name.replace(/[\p{L}\p{N}]/gu, c => n++ < show ? c : '_');

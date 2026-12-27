@@ -1,6 +1,6 @@
 const TIER = ['Everyone says it', 'Well known', 'Nicely done', 'Rare', 'One of a kind'];
 const SIZE = { 0: 150, 10: 150, 30: 190, 50: 240, 75: 310, 100: 430 }, SMALL = { 0: 46, 10: 46, 30: 54, 50: 62, 75: 74, 100: 86 };
-const SECONDS = 30, GROUPS = 3, MAX = 400, VIEWS = ['guide', 'board', 'ready', 'ask', 'res', 'end'];
+const SECONDS = 30, GROUPS = 3, MAX = 400, VIEWS = ['guide', 'board', 'ready', 'ask', 'pick', 'res', 'end'];
 const $ = id => document.getElementById(id), slots = [...document.querySelectorAll('.slot')];
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -24,7 +24,7 @@ function draw() {
   const view = guide ? 'guide' : S.phase;
   document.body.dataset.view = view;
   for (const v of VIEWS) $(v).hidden = v !== view;
-  $('score').textContent = guide ? '' : ['ask', 'res'].includes(view) ? `${S.at + 1} of ${GROUPS}` : `Test ${S.puzzle} of ${S.of}`;
+  $('score').textContent = guide ? '' : ['ask', 'pick', 'res'].includes(view) ? `${S.at + 1} of ${GROUPS}` : `Test ${S.puzzle} of ${S.of}`;
   if (view === 'board') {
     slots.forEach((el, i) => {
       const t = S.sel[i];
@@ -40,16 +40,23 @@ function draw() {
   } else if (view === 'ask') {
     $('cat').textContent = `A fifth for ${now().name}`; $('twist').textContent = now().twist ?? '';
     $('clue').textContent = now().clue ?? ''; $('nudge').disabled = !S.ends || !!now().clue;
+    const mine = now().names ?? [];
+    $('got').textContent = mine.length ? `${mine.length} so far` : 'Name a fifth';
+    $('mine').innerHTML = [...mine].reverse().map(n => `<span>${esc(n)}</span>`).join('');
+  } else if (view === 'pick') {
+    $('choices').innerHTML = now().names.map((n, i) => `<button data-i="${i}">${esc(n)}</button>`).join('');
   } else if (view === 'res') {
     const p = now().pick, n = p?.points ?? 0;
     $('hit').style.setProperty('--d', SIZE[n] + 'px'); $('hit').className = n ? '' : 'none';
-    $('pts').textContent = n; $('what').textContent = p?.name ?? ''; $('tier').textContent = p ? TIER[p.tier] : 'No fifth this time';
+    $('pts').textContent = n; $('what').textContent = p?.name ?? ''; const o = now().others ?? [], best = o[0];
+    $('msg2').textContent = !best ? '' : best.points > n ? `${best.name} was rarer, worth ${best.points}.` : best.points === n ? `Good call. Nothing you named was rarer.` : `Good call. That was your rarest of ${o.length + 1}.`;
+    $('tier').textContent = p ? TIER[p.tier] : 'No fifth this time';
     $('next').textContent = S.at < GROUPS - 1 ? `Next clock: ${S.solved[S.at + 1].name}` : 'See my score';
   } else if (view === 'end') {
     $('total').textContent = total(); $('split').textContent = `out of ${MAX}, with ${S.sort} for sorting`;
     $('sum').innerHTML = S.solved.map(g => {
-      const p = g.pick?.points ?? 0, r = S.recap?.[g.group], rare = (r?.rare ?? []).filter(x => x !== g.pick?.name).slice(0, 2);
-      return `<div><i class="${p ? '' : 'none'}" style="--d:${SMALL[p]}px">${esc(p)}</i><div><b>${esc(g.pick?.name ?? 'No fifth')}</b><p>${esc(g.name)}, ${esc(g.twist)}</p>${r ? `<p class="r">${r.count} answers fit${rare.length ? `, including ${esc(rare.join(' and '))}` : ''}</p>` : ''}</div></div>`;
+      const p = g.pick?.points ?? 0, r = S.recap?.[g.group], rare = (r?.rare ?? []).filter(x => x !== g.pick?.name && !g.others?.some(o => o.name === x)).slice(0, 2);
+      return `<div><i class="${p ? '' : 'none'}" style="--d:${SMALL[p]}px">${esc(p)}</i><div><b>${esc(g.pick?.name ?? 'No fifth')}</b><p>${esc(g.name)}, ${esc(g.twist)}</p>${g.others?.length ? `<p>You also had ${esc(g.others.map(x => `${x.name} (${x.points})`).join(', '))}</p>` : ''}${r ? `<p class="r">${r.count} answers fit${rare.length ? `, including ${esc(rare.join(' and '))}` : ''}</p>` : ''}</div></div>`;
     }).join('');
     $('again').textContent = S.puzzle < S.of ? 'Play the next test puzzle' : 'Start again from the first';
   }
@@ -93,7 +100,7 @@ $('submit').onclick = () => {
 function question(i) {
   if (busy) return;
   const back = [S.phase, S.at];
-  S.at = i; S.phase = 'ask'; S.ends = 0;
+  S.at = i; S.phase = 'ask'; S.ends = 0; now().names = [];
   $('ans').value = ''; $('msg').textContent = ''; $('left').textContent = ''; $('bar').style.strokeDasharray = '100 100';
   draw(); $('ans').focus({ preventScroll: true }); scrollTo(0, 0); // focus now, or phones won't open the keyboard
   send(async () => { now().twist = (await api('twist', { group: now().group })).twist; S.ends = Date.now() + SECONDS * 1000; draw(); tick(); },
@@ -105,23 +112,36 @@ function tick() {
   const step = () => {
     const left = Math.max(0, (S.ends - Date.now()) / 1000);
     $('bar').style.strokeDasharray = `${Math.min(100, left / SECONDS * 100)} 100`; $('left').textContent = `${Math.ceil(left)} seconds`;
-    if (!left && !busy) finish(null);
+    if (!left && !busy) timeUp();
   };
   timer = setInterval(step, 100); step();
 }
-function finish(pick) { clearInterval(timer); now().pick = pick; S.phase = 'res'; $('msg2').textContent = ''; draw(); $('next').focus(); }
+// Whatever is typed when the clock runs out still counts if it's valid.
+async function timeUp() {
+  clearInterval(timer);
+  const answer = $('ans').value.trim();
+  if (answer) await send(async () => { const r = await api('name', { group: now().group, answer, names: now().names }); if (r.ok) now().names.push(r.name); }, () => {});
+  const { names } = now();
+  $('ans').blur(); $('msg3').textContent = '';
+  if (!names.length) return finish(null);
+  S.phase = 'pick'; draw(); scrollTo(0, 0);
+  if (names.length === 1) choose(names[0]);
+}
+const choose = choice => send(async () => { const r = await api('choose', { group: now().group, names: now().names, choice }); finish(r.pick, r.others); }, t => { $('msg3').textContent = t; });
+$('choices').onclick = e => { const i = e.target.dataset.i; if (i) choose(now().names[i]); };
+function finish(pick, others = []) { clearInterval(timer); now().pick = pick; now().others = others; S.phase = 'res'; draw(); scrollTo(0, 0); $('next').focus({ preventScroll: true }); }
 $('begin').onclick = () => question(0);
 $('form').onsubmit = e => {
   e.preventDefault();
   if (S.phase !== 'ask' || !S.ends) return;
   send(async () => {
-    const r = await api('fifth', { group: now().group, answer: $('ans').value });
-    if (r.ok) return finish({ name: r.name, tier: r.tier, points: r.points });
-    $('msg').textContent = r.message; $('ans').select();
+    const r = await api('name', { group: now().group, answer: $('ans').value, names: now().names });
+    if (r.ok) { now().names.push(r.name); $('ans').value = ''; $('msg').textContent = ''; draw(); } else { $('msg').textContent = r.message; $('ans').select(); }
+    $('ans').focus({ preventScroll: true });
   }, t => { $('msg').textContent = t; });
 };
-$('nudge').onclick = () => { if (S.phase === 'ask' && S.ends) send(async () => { now().clue = (await api('clue', { group: now().group })).clue; draw(); $('ans').focus({ preventScroll: true }); }, t => { $('msg').textContent = t; }); };
-$('pass').onclick = () => { if (!busy) finish(null); };
+$('nudge').onclick = () => { if (S.phase === 'ask' && S.ends) send(async () => { now().clue = (await api('clue', { group: now().group, names: now().names })).clue; draw(); $('ans').focus({ preventScroll: true }); }, t => { $('msg').textContent = t; }); };
+$('pass').onclick = () => { if (!busy && S.ends) timeUp(); };
 $('next').onclick = () => { if (S.at < GROUPS - 1) return question(S.at + 1); S.phase = 'end'; draw(); scrollTo(0, 0); recap(); };
 async function recap() { if (!S.recap) try { S.recap = await api('recap'); draw(); } catch {} }
 $('again').onclick = () => begin(S.puzzle < S.of ? S.puzzle + 1 : 1);
@@ -143,7 +163,7 @@ async function begin(n) {
 const old = load('try', null);
 guide = !load('trySeen', 0);
 if (old?.cards?.length === 12 && old.solved) {
-  S = old;
+  S = old; S.solved.forEach(g => { g.names ??= []; }); // games saved by the earlier test
   if (S.phase === 'ask' && !S.ends) S.phase = S.at ? 'res' : 'ready', S.at = Math.max(0, S.at - 1); // left before the twist arrived
   draw(); tick(); if (S.phase === 'end') recap();
 } else begin(1);
