@@ -2,7 +2,7 @@
 // It has its own puzzles and saves nothing, so it can't affect the live game.
 import { TRIALS } from './puzzles.js';
 import { norm, puzzleFor, cardsFor, matchGroup, judge, score } from './game.js';
-import { twistsFor } from './twist.js';
+import { twistsFor, clue } from './twist.js';
 
 // Returns the reply, or null if there is no such thing.
 export function trial(path, b) {
@@ -22,6 +22,7 @@ export function trial(path, b) {
   if (!groups[b.group]) return null;
   const twist = twistsFor(day)[b.group];
   if (path === 'twist') return { twist: twist.text };
+  if (path === 'clue') return { clue: clue(day, b.group) };
   if (path === 'fifth') {
     const pick = judge(day, b.group, b.answer ?? '');
     if (pick.error) return { ok: false, message: pick.error.replace('today’s', 'the') };

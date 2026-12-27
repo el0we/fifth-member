@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CATEGORIES } from '../src/categories.js';
 import { PUZZLES, TRIALS, START } from '../src/puzzles.js';
-import { twistsFor } from '../src/twist.js';
+import { twistsFor, clue } from '../src/twist.js';
 import { trial } from '../src/try.js';
 import { problems, solutions, generate } from '../src/make.js';
 import { LISTS, norm, today, puzzleFor, cardsFor, matchGroup, judge, score, rareAnswers } from '../src/game.js';
@@ -68,6 +68,7 @@ test('the test version: valid puzzles, fair twists, and answers held to them', (
   for (let n = 1; n <= TRIALS.length; n++) for (let group = 0; group < 3; group++) {
     const t = twistsFor(-n)[group], ask = answer => trial('fifth', { puzzle: n, group, answer });
     for (const e of t.answers) assert.ok(ask(e.name).ok, `${e.name}: ${ask(e.name).message}`);
+    const c = clue(-n, group); assert.ok(t.answers.some(e => e.tier < 2 && e.name.length === c.length && [...c].every((x, i) => x === '_' || x === e.name[i])), c);
     const bad = LISTS[puzzleFor(-n)[group].id].find(e => !t.fits(norm(e.name)) && !cardsFor(-n).includes(e.name));
     assert.match(ask(bad.name).message, /Try another/);
   }

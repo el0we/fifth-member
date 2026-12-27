@@ -8,7 +8,7 @@
 <style>
 [data-view=ready]{--bg:#ff5533;--ink:#111;--tile:#111;--on:#fff;--dot:#fff}
 #ready h2{font-size:44px;margin:12px 0}#ready ol{list-style:none;margin:20px 0 0;padding:0}#ready li{padding:14px 0;border-top:2px solid #111;font-weight:600}#ready li b{display:block;font-size:22px;font-weight:800;line-height:1.2}
-#ready .go{margin-top:auto}#cat{font-weight:700;font-size:18px;margin-top:6px}#ask h2{margin-top:4px;min-height:39px}#ring{margin-top:16px}
+#ready .go{margin-top:auto}#cat{font-weight:700;font-size:18px;margin-top:6px}#ask h2{margin-top:4px;min-height:39px}#ring{margin-top:12px}#clue{min-height:28px;margin-top:4px;font-weight:700;font-size:20px;letter-spacing:.12em}#ask .row{grid-template-columns:1fr 1fr 1.7fr}#nudge{background:none;box-shadow:inset 0 0 0 2px #111}
 #res p{font-weight:600}#sum>div{padding:8px 0}#noteForm{flex:none;margin-top:28px;border-top:2px solid var(--soft);padding-top:18px}#text{min-height:96px}#noteForm button{margin-top:4px}#again{margin-top:4px}
 </style>
 </head><body data-view="board"><main>
@@ -18,9 +18,9 @@
 <section id="guide" hidden>
 <h2>Sort in your own time</h2><p>Find three groups of four, like these dog breeds. There’s no clock.</p>
 <div class="four demo"><span>Beagle</span><span>Poodle</span><span>Boxer</span><span>Pug</span><b>Basenji</b></div>
-<h2>Then think fast</h2><p>Name a fifth for each group in 20 seconds. Each has a twist you see when the clock starts, like “with an N in the name.”</p>
+<h2>Then think fast</h2><p>Name a fifth for each group in 30 seconds. Each has a twist you see when the clock starts, like “with an N in the name.”</p>
 <ul><li><b style="--d:44px">10</b>Great Dane</li><li><b style="--d:60px">30</b>Dachshund</li><li><b style="--d:84px">100</b>Basenji</li></ul>
-<p>Rarer fifths score more. A wrong group costs 20 points and a hint costs 40.</p>
+<p>Rarer fifths score more. A wrong group costs 20 points and a sorting hint costs 40. Fast-round hints are free, but they point to an easy answer.</p>
 <button id="play" class="go">Start sorting</button>
 </section>
 
@@ -32,15 +32,15 @@
 <div id="done"></div>
 </section>
 
-<section id="ready" hidden><h2>All sorted. Now think fast.</h2><p>Name a fifth for each group. You get 20 seconds each, and the twist appears when the clock starts.</p><ol id="list"></ol><button id="begin" class="go">Start the clock</button></section>
+<section id="ready" hidden><h2>All sorted. Now think fast.</h2><p>Name a fifth for each group. You get 30 seconds each, and the twist appears when the clock starts.</p><ol id="list"></ol><button id="begin" class="go">Start the clock</button></section>
 
 <section id="ask" hidden>
-<p id="cat"></p><h2 id="twist" role="status"></h2>
+<p id="cat"></p><h2 id="twist" role="status"></h2><p id="clue" role="status"></p>
 <form id="form" autocomplete="off">
 <div id="ring"><svg viewBox="0 0 340 340" aria-hidden="true"><circle cx="170" cy="170" r="150"/><circle id="bar" cx="170" cy="170" r="163" pathLength="100" transform="rotate(-90 170 170)"/></svg>
 <div><label for="ans">Your fifth</label><input id="ans" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="go"><p id="left"></p></div></div>
 <p id="msg" role="status"></p>
-<div class="row"><button type="button" id="pass">Pass</button><button class="go">Lock it in</button></div>
+<div class="row"><button type="button" id="pass">Pass</button><button type="button" id="nudge">Hint</button><button class="go">Lock it in</button></div>
 </form></section>
 
 <section id="res" hidden><div id="hit" role="status"><b id="pts"></b><span id="what"></span></div><h2 id="tier"></h2><p id="msg2" role="status"></p><button id="next" class="go"></button></section>

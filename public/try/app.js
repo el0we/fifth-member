@@ -1,6 +1,6 @@
 const TIER = ['Everyone says it', 'Well known', 'Nicely done', 'Rare', 'One of a kind'];
 const SIZE = { 0: 150, 10: 150, 30: 190, 50: 240, 75: 310, 100: 430 }, SMALL = { 0: 46, 10: 46, 30: 54, 50: 62, 75: 74, 100: 86 };
-const SECONDS = 20, GROUPS = 3, MAX = 400, VIEWS = ['guide', 'board', 'ready', 'ask', 'res', 'end'];
+const SECONDS = 30, GROUPS = 3, MAX = 400, VIEWS = ['guide', 'board', 'ready', 'ask', 'res', 'end'];
 const $ = id => document.getElementById(id), slots = [...document.querySelectorAll('.slot')];
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -39,6 +39,7 @@ function draw() {
     $('list').innerHTML = S.solved.map(g => `<li><b>${esc(g.name)}</b>${esc(g.cards.join(', '))}</li>`).join('');
   } else if (view === 'ask') {
     $('cat').textContent = `A fifth for ${now().name}`; $('twist').textContent = now().twist ?? '';
+    $('clue').textContent = now().clue ?? ''; $('nudge').disabled = !S.ends || !!now().clue;
   } else if (view === 'res') {
     const p = now().pick, n = p?.points ?? 0;
     $('hit').style.setProperty('--d', SIZE[n] + 'px'); $('hit').className = n ? '' : 'none';
@@ -119,6 +120,7 @@ $('form').onsubmit = e => {
     $('msg').textContent = r.message; $('ans').select();
   }, t => { $('msg').textContent = t; });
 };
+$('nudge').onclick = () => { if (S.phase === 'ask' && S.ends) send(async () => { now().clue = (await api('clue', { group: now().group })).clue; draw(); $('ans').focus({ preventScroll: true }); }, t => { $('msg').textContent = t; }); };
 $('pass').onclick = () => { if (!busy) finish(null); };
 $('next').onclick = () => { if (S.at < GROUPS - 1) return question(S.at + 1); S.phase = 'end'; draw(); scrollTo(0, 0); recap(); };
 async function recap() { if (!S.recap) try { S.recap = await api('recap'); draw(); } catch {} }

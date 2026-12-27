@@ -8,8 +8,7 @@ const letters = [...'abcdefghijklmnopqrstuvwxyz'];
 const TWISTS = [
   ...letters.map(l => ({ kind: 'has', text: `with ${a(l)} in the name`, miss: `has no ${l.toUpperCase()}`, fits: k => k.includes(l) })),
   ...[...'aeiorsnt'].map(l => ({ kind: 'without', text: `with no ${l.toUpperCase()} in the name`, miss: `has ${a(l)}`, fits: k => !k.includes(l) })),
-  ...letters.map(l => ({ kind: 'ends', text: `ending in ${l.toUpperCase()}`, miss: `doesn’t end in ${l.toUpperCase()}`, fits: k => k.endsWith(l) })),
-  ...['ag', 'ah', 'al', 'hp', 'mz', 'nz', 'sz'].map(([x, y]) => ({ kind: 'starts', text: `starting with ${x.toUpperCase()} to ${y.toUpperCase()}`, miss: `doesn’t start with ${x.toUpperCase()} to ${y.toUpperCase()}`, fits: k => k[0] >= x && k[0] <= y })),
+  ...['al', 'am', 'ap', 'cp', 'ds', 'hz', 'mz', 'nz'].map(([x, y]) => ({ kind: 'starts', text: `starting with ${x.toUpperCase()} to ${y.toUpperCase()}`, miss: `doesn’t start with ${x.toUpperCase()} to ${y.toUpperCase()}`, fits: k => k[0] >= x && k[0] <= y })),
 ];
 const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); return (h ^ h >>> 13) >>> 0; };
 
@@ -19,10 +18,10 @@ const openFor = (day, group) => {
   return LISTS[puzzleFor(day)[group].id].filter(e => !board.has(norm(e.name)) && !seen.has(e.name) && seen.add(e.name));
 };
 
-// Fair: enough answers, some of them well known and at least one rare, but fewer than 60% of the list.
+// Loose on purpose: about half the list or more still fits, so it stays a wide-open question.
 export function fair(open, t) {
   const m = open.filter(e => t.fits(norm(e.name)));
-  return m.length >= 5 && m.length <= open.length * 0.6 && m.filter(e => e.tier < 2).length >= 2 && m.some(e => e.tier > 2);
+  return m.length >= open.length * 0.45 && m.length <= open.length * 0.75 && m.filter(e => e.tier < 2).length >= 4 && m.filter(e => e.tier > 2).length >= 2;
 }
 
 export function twistsFor(day) {
@@ -34,4 +33,12 @@ export function twistsFor(day) {
     kinds.add(t.kind);
     return { ...t, answers: open.filter(e => t.fits(norm(e.name))) };
   });
+}
+
+// A nudge toward one well-known answer: "Co_____". It scores low by itself, so a hint needs no penalty.
+export function clue(day, group) {
+  const { answers } = twistsFor(day)[group], easy = Math.min(...answers.map(e => e.tier)), pool = answers.filter(e => e.tier === easy);
+  const name = pool[hash(`${day}/${group}/clue`) % pool.length].name, show = norm(name).length > 4 ? 2 : 1;
+  let n = 0;
+  return name.replace(/[\p{L}\p{N}]/gu, c => n++ < show ? c : '_');
 }
