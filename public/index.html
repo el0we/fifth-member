@@ -2,6 +2,14 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Of a Kind</title>
+<script>
+// The old address sends players to the new one, with their streak and today's game. The part after # never reaches a server.
+if (location.hostname === 'fifthmember.elowe.co') {
+  var m = {};
+  try { ['player', 'game', 'history', 'seen'].forEach(function (k) { var v = localStorage.getItem(k); if (v) m[k] = JSON.parse(v); }); } catch (e) {}
+  location.replace('https://ofakind.elowe.co/#m=' + encodeURIComponent(JSON.stringify(m)));
+}
+</script>
 <meta name="description" content="A daily puzzle. Find four of a kind, then add one of a kind.">
 <meta property="og:title" content="Of a Kind">
 <meta property="og:description" content="Find four of a kind, then add one of a kind. A new puzzle every day.">
