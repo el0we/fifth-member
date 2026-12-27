@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Of a Kind: test version</title><meta name="robots" content="noindex">
+<meta name="theme-color" content="#ff5533"><link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="/style.css">
+<style>
+[data-view=ready]{--bg:#ff5533;--ink:#111;--tile:#111;--on:#fff;--dot:#fff}
+#ready h2{font-size:44px;margin:12px 0}#ready ol{list-style:none;margin:20px 0 0;padding:0}#ready li{padding:14px 0;border-top:2px solid #111;font-weight:600}#ready li b{display:block;font-size:22px;font-weight:800;line-height:1.2}
+#ready .go{margin-top:auto}#cat{font-weight:700;font-size:18px;margin-top:6px}#ask h2{margin-top:4px;min-height:39px}#ring{margin-top:16px}
+#res p{font-weight:600}#sum>div{padding:8px 0}#noteForm{flex:none;margin-top:28px;border-top:2px solid var(--soft);padding-top:18px}#text{min-height:96px}#noteForm button{margin-top:4px}#again{margin-top:4px}
+</style>
+</head><body data-view="board"><main>
+<header><svg viewBox="0 0 100 100" aria-hidden="true"><path class="t" d="M9 0H47V47H0V9Q0 0 9 0ZM53 0H91Q100 0 100 9V47H53ZM0 53H47V100H9Q0 100 0 91ZM53 53H100V91Q100 100 91 100H53Z"/><circle class="b" cx="50" cy="50" r="30"/><circle class="d" cx="50" cy="50" r="24"/></svg>
+<h1>Of a Kind</h1><p id="score"></p></header>
+
+<section id="guide" hidden>
+<h2>Sort in your own time</h2><p>Find three groups of four, like these dog breeds. There’s no clock.</p>
+<div class="four demo"><span>Beagle</span><span>Poodle</span><span>Boxer</span><span>Pug</span><b>Basenji</b></div>
+<h2>Then think fast</h2><p>Name a fifth for each group in 20 seconds. Each has a twist you see when the clock starts, like “with an N in the name.”</p>
+<ul><li><b style="--d:44px">10</b>Great Dane</li><li><b style="--d:60px">30</b>Dachshund</li><li><b style="--d:84px">100</b>Basenji</li></ul>
+<p>Rarer fifths score more. A wrong group costs 20 points and a hint costs 40.</p>
+<button id="play" class="go">Start sorting</button>
+</section>
+
+<section id="board" hidden>
+<div class="four"><button class="slot"></button><button class="slot"></button><button class="slot"></button><button class="slot"></button><b>Your<br>four</b></div>
+<p id="say" role="status"></p>
+<div id="cards"></div>
+<div class="row"><button id="clear">Clear</button><button id="hint">Hint −40</button><button id="submit" class="go">Check four</button></div>
+<div id="done"></div>
+</section>
+
+<section id="ready" hidden><h2>All sorted. Now think fast.</h2><p>Name a fifth for each group. You get 20 seconds each, and the twist appears when the clock starts.</p><ol id="list"></ol><button id="begin" class="go">Start the clock</button></section>
+
+<section id="ask" hidden>
+<p id="cat"></p><h2 id="twist" role="status"></h2>
+<form id="form" autocomplete="off">
+<div id="ring"><svg viewBox="0 0 340 340" aria-hidden="true"><circle cx="170" cy="170" r="150"/><circle id="bar" cx="170" cy="170" r="163" pathLength="100" transform="rotate(-90 170 170)"/></svg>
+<div><label for="ans">Your fifth</label><input id="ans" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="go"><p id="left"></p></div></div>
+<p id="msg" role="status"></p>
+<div class="row"><button type="button" id="pass">Pass</button><button class="go">Lock it in</button></div>
+</form></section>
+
+<section id="res" hidden><div id="hit" role="status"><b id="pts"></b><span id="what"></span></div><h2 id="tier"></h2><p id="msg2" role="status"></p><button id="next" class="go"></button></section>
+
+<section id="end" hidden>
+<p id="total"></p><p id="split"></p><div id="sum"></div>
+<button id="again" class="hot"></button>
+<form id="noteForm"><label for="text">How did the fast round feel?</label><textarea id="text" maxlength="900"></textarea><p id="noteMsg" role="status"></p><button>Send feedback</button></form>
+<p class="fine">Test version. Only the feedback you send is saved, without your name.</p>
+</section>
+</main><script type="module" src="/try/app.js"></script></body></html>

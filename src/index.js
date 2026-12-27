@@ -1,6 +1,7 @@
 import { today, puzzleFor, cardsFor, matchGroup, judge, score, rareAnswers } from './game.js';
 import { START } from './puzzles.js';
 import { TABLES, saveFeedback, saveProgress, saveReject, cleanUp, report } from './stats.js';
+import { trial } from './try.js';
 import { allowed } from './access.js';
 
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'cache-control': 'no-store' } });
@@ -59,6 +60,7 @@ async function api(request, env, ctx, path, params) {
   if (request.method !== 'POST') return fail('Not found', 404);
   let b;
   try { b = await request.json(); } catch { return fail('Bad request'); }
+  if (path.startsWith('try/')) { const r = trial(path.slice(4), b); return r ? json(r) : fail('Not found', 404); }
   if (path === 'feedback') {
     const text = typeof b?.text === 'string' ? b.text.trim().slice(0, 1000) : '';
     if (!text) return fail('Write something first.');

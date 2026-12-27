@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CATEGORIES } from '../src/categories.js';
-import { PUZZLES, START } from '../src/puzzles.js';
+import { PUZZLES, TRIALS, START } from '../src/puzzles.js';
+import { twistsFor } from '../src/twist.js';
+import { trial } from '../src/try.js';
 import { problems, solutions, generate } from '../src/make.js';
 import { LISTS, norm, today, puzzleFor, cardsFor, matchGroup, judge, score, rareAnswers } from '../src/game.js';
 
@@ -57,4 +59,18 @@ test('the maker spots ambiguous puzzles and builds valid ones', () => {
   const t = ['nato', 'greek', 'states'].map(i => CATEGORIES[i]);
   assert.equal(solutions(t, [['Golf', 'Echo', 'Kilo', 'Delta'], ['Beta', 'Sigma', 'Omicron', 'Alpha'], ['Ohio', 'Utah', 'Maine', 'Iowa']]), 2);
   for (let i = 0; i < 20; i++) { const g = generate(CATEGORIES, ['', 'romans', ''], 60); assert.equal(g.ids[1], 'romans'); assert.deepEqual(problems(g.ids.map(x => CATEGORIES[x]), g.groups), []); }
+});
+
+test('the test version: valid puzzles, fair twists, and answers held to them', () => {
+  TRIALS.forEach((p, n) => assert.deepEqual(problems(Object.keys(p).map(id => CATEGORIES[id]), Object.values(p)), [], `trial ${n + 1}`));
+  const days = [...TRIALS.map((_, i) => -i - 1), ...PUZZLES.map((_, i) => i + 1)];
+  for (const d of days) assert.equal(new Set(twistsFor(d).map(t => t.kind)).size, 3, `day ${d}`);
+  for (let n = 1; n <= TRIALS.length; n++) for (let group = 0; group < 3; group++) {
+    const t = twistsFor(-n)[group], ask = answer => trial('fifth', { puzzle: n, group, answer });
+    for (const e of t.answers) assert.ok(ask(e.name).ok, `${e.name}: ${ask(e.name).message}`);
+    const bad = LISTS[puzzleFor(-n)[group].id].find(e => !t.fits(norm(e.name)) && !cardsFor(-n).includes(e.name));
+    assert.match(ask(bad.name).message, /Try another/);
+  }
+  assert.equal(trial('puzzle', { puzzle: 99 }), null);
+  assert.equal(trial('fifth', { puzzle: 1, group: 9 }), null);
 });

@@ -28,3 +28,12 @@ export const PUZZLES = [
   { bible: ['Titus', 'James', 'Esther', 'Timothy'], shakespeare: ['Beatrice', 'Sebastian', 'Jessica', 'Edmund'], presidents: ['Carter', 'Tyler', 'Grant', 'Wilson'] },
   { nba: ['Kings', 'Warriors', 'Wizards', 'Knicks'], nhl: ['Golden Knights', 'Rangers', 'Senators', 'Capitals'], shakespeare: ['King Lear', 'Prospero', 'Duncan', 'Malcolm'] },
 ];
+
+// Only for the test version at /try.
+export const TRIALS = [
+  { presidents: ['Lincoln', 'Madison', 'Jackson', 'Reagan'], states: ['Texas', 'Oregon', 'Idaho', 'Vermont'], capitals: ['Denver', 'Boston', 'Columbus', 'Topeka'] },
+  { elements: ['Silver', 'Mercury', 'Carbon', 'Krypton'], romans: ['Venus', 'Mars', 'Pluto', 'Diana'], parks: ['Zion', 'Arches', 'Yosemite', 'Badlands'] },
+  { nfl: ['Cardinals', 'Browns', 'Packers', 'Chargers'], nba: ['Suns', 'Lakers', 'Nuggets', 'Pistons'], nhl: ['Kings', 'Rangers', 'Blues', 'Oilers'] },
+  { shakespeare: ['Miranda', 'Ariel', 'Macbeth', 'Falstaff'], moons: ['Ganymede', 'Phobos', 'Charon', 'Enceladus'], constellations: ['Orion', 'Hydra', 'Leo', 'Cassiopeia'] },
+  { bible: ['Genesis', 'John', 'Samuel', 'Peter'], nato: ['Victor', 'Echo', 'Tango', 'Whiskey'], cars: ['Oldsmobile', 'Saab', 'Studebaker', 'Hummer'] },
+];

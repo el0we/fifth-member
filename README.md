@@ -42,6 +42,10 @@ Categories and their answers are in `src/categories.js`. The gods and car brands
 
 Players can open any earlier day from the menu. Those games send `past: true`: they are scored, but don't touch streaks, answer counts or player numbers. Rejected answers from archive games are still collected.
 
+## Test version
+
+`/try` is a trial of new rules: sorting has no clock, then three 20-second questions, each with a twist revealed when its clock starts. It uses the puzzles in `TRIALS`, saves no plays or answers, and isn't linked from the game. Feedback sent there starts with `[Test version]` on the stats page. Its files are `public/try/`, `src/try.js` and `src/twist.js`.
+
 ## Stats page
 
 `/stats` shows players, finish and return rates, puzzle difficulty, popular answers, rejected answers and player feedback. Only people allowed by the `fifthmember` application in Cloudflare Access can open it. To set that up again:
