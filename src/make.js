@@ -23,8 +23,8 @@ export const decoys = (topics, groups) => groups.flatMap((g, i) => g.flatMap(c =
 
 export function problems(topics, groups) {
   const out = [], cards = groups.flat();
-  if (new Set(topics.map(t => t.name)).size < 3) out.push('Pick three different topics.');
-  if (cards.length !== 12 || new Set(cards.map(norm)).size < 12) out.push('Every card has to be different.');
+  if (new Set(topics.map(t => t.name)).size < groups.length) out.push('Pick a different topic for each group.');
+  if (cards.length !== groups.length * 4 || new Set(cards.map(norm)).size < cards.length) out.push('Every card has to be different.');
   if (out.length) return out;
   const n = solutions(topics, groups);
   if (n !== 1) out.push(`This can be solved ${n} ways. Change a card.`);
@@ -35,14 +35,14 @@ export function problems(topics, groups) {
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const mix = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
 
-// library: { id: topic }. want: three ids, '' for any. Tries many combinations and keeps the trickiest valid one.
-export function generate(library, want = ['', '', ''], tries = 250) {
+// library: { id: topic }. want: one id per group, '' for any. Tries many combinations and keeps the trickiest valid one.
+export function generate(library, want = ['', '', '', ''], tries = 250) {
   const cache = Object.fromEntries(Object.entries(library).map(([id, t]) => [id, entries(t)]));
   let best = null;
   for (let n = 0; n < tries; n++) {
     const ids = [...want];
-    for (let i = 0; i < 3; i++) if (!ids[i]) ids[i] = pick(Object.keys(library).filter(id => !ids.includes(id)));
-    if (new Set(ids).size < 3 || ids.some(i => !i)) continue;
+    for (let i = 0; i < ids.length; i++) if (!ids[i]) ids[i] = pick(Object.keys(library).filter(id => !ids.includes(id)));
+    if (new Set(ids).size < ids.length || ids.some(i => !i)) continue;
     const topics = ids.map(id => library[id]), used = new Set();
     const groups = ids.map((id, i) => {
       const others = new Set(ids.flatMap((o, j) => j === i ? [] : cache[o].flatMap(e => e.keys)));

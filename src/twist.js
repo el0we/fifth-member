@@ -25,12 +25,12 @@ export function fair(open, t) {
 }
 
 export function twistsFor(day) {
-  const kinds = new Set();
+  const kinds = new Set(), used = new Set();
   return puzzleFor(day).map((g, i) => {
     const open = openFor(day, i), order = TWISTS.map(t => [hash(`${day}/${g.id}/${t.text}`), t]).sort((x, y) => x[0] - y[0]).map(x => x[1]).filter(t => fair(open, t));
-    const t = order.find(t => !kinds.has(t.kind)) ?? order[0];
+    const t = order.find(t => !kinds.has(t.kind)) ?? order.find(t => !used.has(t.text)) ?? order[0];
     if (!t) throw new Error(`No fair twist for ${CATEGORIES[g.id].name}`);
-    kinds.add(t.kind);
+    kinds.add(t.kind); used.add(t.text);
     return { ...t, answers: open.filter(e => t.fits(norm(e.name))) };
   });
 }

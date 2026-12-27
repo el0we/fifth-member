@@ -44,7 +44,7 @@ Players can open any earlier day from the menu. Those games send `past: true`: t
 
 ## Test version
 
-`/try` is a trial of new rules: sorting has no clock, then three 30-second questions, each with a twist revealed when its clock starts. Players name as many fifths as they can, then pick the one they think is rarest, and only that one scores. It uses the puzzles in `TRIALS`, saves no plays or answers, and isn't linked from the game. Feedback sent there starts with `[Test version]` on the stats page. Its files are `public/try/`, `src/try.js` and `src/twist.js`.
+`/try` is a trial of new rules: sorting has no clock, then four 30-second questions (four groups, not three), each with a twist revealed when its clock starts. Players name as many fifths as they can, then pick the one they think is rarest, and only that one scores. It uses the puzzles in `TRIALS`, saves no plays or answers, and isn't linked from the game. Feedback sent there starts with `[Test version]` on the stats page. Its files are `public/try/`, `src/try.js` and `src/twist.js`.
 
 ## Stats page
 

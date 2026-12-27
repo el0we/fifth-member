@@ -31,9 +31,9 @@ export const PUZZLES = [
 
 // Only for the test version at /try.
 export const TRIALS = [
-  { presidents: ['Lincoln', 'Madison', 'Jackson', 'Reagan'], states: ['Texas', 'Oregon', 'Idaho', 'Vermont'], capitals: ['Denver', 'Boston', 'Columbus', 'Topeka'] },
-  { elements: ['Silver', 'Mercury', 'Carbon', 'Krypton'], romans: ['Venus', 'Mars', 'Pluto', 'Diana'], parks: ['Zion', 'Arches', 'Yosemite', 'Badlands'] },
-  { composers: ['Beethoven', 'Handel', 'Debussy', 'Copland'], painters: ['Picasso', 'Rembrandt', 'Warhol', 'Vermeer'], philosophers: ['Bacon', 'Rousseau', 'Marx', 'Kierkegaard'] },
-  { shakespeare: ['Miranda', 'Ariel', 'Macbeth', 'Falstaff'], moons: ['Ganymede', 'Phobos', 'Charon', 'Enceladus'], constellations: ['Orion', 'Hydra', 'Leo', 'Cassiopeia'] },
-  { novelists: ['Twain', 'Steinbeck', 'Morrison', 'Kafka'], nato: ['Victor', 'Echo', 'Tango', 'Whiskey'], cars: ['Oldsmobile', 'Saab', 'Studebaker', 'Hummer'] },
+  { presidents: ['Lincoln', 'Madison', 'Jackson', 'Reagan'], states: ['Texas', 'Oregon', 'Idaho', 'Vermont'], capitals: ['Denver', 'Boston', 'Columbus', 'Topeka'], dogs: ['Collie', 'Boxer', 'Dalmatian', 'Husky'] },
+  { elements: ['Silver', 'Mercury', 'Carbon', 'Krypton'], romans: ['Venus', 'Mars', 'Pluto', 'Diana'], parks: ['Zion', 'Arches', 'Yosemite', 'Badlands'], cheeses: ['Brie', 'Swiss', 'Cheddar', 'Feta'] },
+  { myth: ['Zeus', 'Athena', 'Achilles', 'Medusa'], constellations: ['Orion', 'Pegasus', 'Leo', 'Gemini'], greek: ['Alpha', 'Omega', 'Delta', 'Sigma'], nato: ['Echo', 'Tango', 'Bravo', 'Zulu'] },
+  { typesofnut_2764: ['Almond', 'Cashew', 'Walnut', 'Pecan'], painters: ['Picasso', 'Warhol', 'Monet', 'Van Gogh'], bones: ['Femur', 'Skull', 'Rib', 'Pelvis'], moons: ['Titan', 'Europa', 'Phobos', 'Atlas'] },
+  { shakespeare: ['Romeo', 'Hamlet', 'Macbeth', 'Othello'], nato: ['Oscar', 'Victor', 'Whiskey', 'Foxtrot'], scientists: ['Newton', 'Darwin', 'Einstein', 'Tesla'], dogs: ['Pug', 'Corgi', 'Greyhound', 'Chihuahua'] },
 ];

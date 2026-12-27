@@ -1,6 +1,6 @@
 const TIER = ['Everyone says it', 'Well known', 'Nicely done', 'Rare', 'One of a kind'];
 const SIZE = { 0: 150, 10: 150, 30: 190, 50: 240, 75: 310, 100: 430 }, SMALL = { 0: 46, 10: 46, 30: 54, 50: 62, 75: 74, 100: 86 };
-const SECONDS = 30, GROUPS = 3, MAX = 400, VIEWS = ['guide', 'board', 'ready', 'ask', 'pick', 'res', 'end'];
+const SECONDS = 30, GROUPS = 4, MAX = 100 + 100 * GROUPS, VIEWS = ['guide', 'board', 'ready', 'ask', 'pick', 'res', 'end'];
 const $ = id => document.getElementById(id), slots = [...document.querySelectorAll('.slot')];
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -31,8 +31,8 @@ function draw() {
       el.textContent = t ?? ''; el.classList.toggle('on', !!t); el.disabled = !t;
       el.setAttribute('aria-label', t ? `Take back ${t}` : 'Empty spot');
     });
-    $('cards').innerHTML = open().map(c => `<button data-t="${esc(c)}" aria-pressed="${S.sel.includes(c)}">${esc(c)}</button>`).join('');
-    $('say').textContent = S.say || (S.sel.length || S.sort < 100 ? `Sorting score: ${S.sort}` : 'Pick four that belong together. Take your time.');
+    $('cards').innerHTML = open().map(c => `<button style="--w:${Math.max(...c.split(' ').map(w => w.length))}" data-t="${esc(c)}" aria-pressed="${S.sel.includes(c)}">${esc(c)}</button>`).join('');
+    $('say').textContent = S.say || (S.sel.length || S.sort < 100 ? `Sorting score: ${S.sort}` : 'Pick four that belong together.');
     $('submit').disabled = S.sel.length !== 4; $('clear').disabled = !S.sel.length;
     $('done').innerHTML = S.solved.map(g => `<p><b>${esc(g.name)}</b>: ${esc(g.cards.join(', '))}</p>`).join('');
   } else if (view === 'ready') {
@@ -162,7 +162,7 @@ async function begin(n) {
 }
 const old = load('try', null);
 guide = !load('trySeen', 0);
-if (old?.cards?.length === 12 && old.solved) {
+if (old?.cards?.length === GROUPS * 4 && old.solved) {
   S = old; S.solved.forEach(g => { g.names ??= []; }); // games saved by the earlier test
   if (S.phase === 'ask' && !S.ends) S.phase = S.at ? 'res' : 'ready', S.at = Math.max(0, S.at - 1); // left before the twist arrived
   draw(); tick(); if (S.phase === 'end') recap();

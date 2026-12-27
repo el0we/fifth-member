@@ -60,14 +60,15 @@ test('scores use estimates first, then real answers', () => {
 test('the maker spots ambiguous puzzles and builds valid ones', () => {
   const t = ['nato', 'greek', 'states'].map(i => CATEGORIES[i]);
   assert.equal(solutions(t, [['Golf', 'Echo', 'Kilo', 'Delta'], ['Beta', 'Sigma', 'Omicron', 'Alpha'], ['Ohio', 'Utah', 'Maine', 'Iowa']]), 2);
+  { const g = generate(CATEGORIES); assert.equal(g.groups.length, 4); assert.deepEqual(problems(g.ids.map(x => CATEGORIES[x]), g.groups), []); }
   for (let i = 0; i < 20; i++) { const g = generate(CATEGORIES, ['', 'romans', ''], 60); assert.equal(g.ids[1], 'romans'); assert.deepEqual(problems(g.ids.map(x => CATEGORIES[x]), g.groups), []); }
 });
 
 test('the test version: valid puzzles, fair twists, and answers held to them', () => {
   TRIALS.forEach((p, n) => assert.deepEqual(problems(Object.keys(p).map(id => CATEGORIES[id]), Object.values(p)), [], `trial ${n + 1}`));
   const days = [...TRIALS.map((_, i) => -i - 1), ...PUZZLES.map((_, i) => i + 1)];
-  for (const d of days) assert.equal(new Set(twistsFor(d).map(t => t.kind)).size, 3, `day ${d}`);
-  for (let n = 1; n <= TRIALS.length; n++) for (let group = 0; group < 3; group++) {
+  for (const d of days) { const t = twistsFor(d); assert.equal(new Set(t.map(x => x.kind)).size, 3, `day ${d}`); assert.equal(new Set(t.map(x => x.text)).size, t.length, `day ${d}`); }
+  for (let n = 1; n <= TRIALS.length; n++) for (let group = 0; group < 4; group++) {
     const t = twistsFor(-n)[group], ask = answer => trial('name', { puzzle: n, group, answer });
     for (const e of t.answers) assert.ok(ask(e.name).ok, `${e.name}: ${ask(e.name).message}`);
     const c = clue(-n, group); assert.ok(t.answers.some(e => e.tier < 2 && e.name.length === c.length && [...c].every((x, i) => x === '_' || x === e.name[i])), c);

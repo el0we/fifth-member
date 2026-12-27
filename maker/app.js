@@ -10,7 +10,7 @@ let topics = {}, puzzles = {}; // saved by this page: id -> data
 let S = { ids: [], groups: [], draft: null, topic: '', ideas: [] };
 const library = () => ({ ...topics, ...CATEGORIES });
 const uid = () => crypto.randomUUID().slice(0, 8);
-const has = ids => ids.length === 3 && ids.every(i => library()[i]);
+const has = ids => ids.length === 4 && ids.every(i => library()[i]);
 
 /* The puzzle */
 function draw() {
@@ -37,7 +37,7 @@ $('stage').onchange = e => {
   const { g, k } = e.target.dataset;
   if (k !== undefined) { S.groups[g][k] = e.target.value; return check(); }
   const want = [...S.ids]; want[g] = e.target.value;
-  if (new Set(want).size < 3) { draw(); $('check').textContent = 'That topic is already in this puzzle.'; return; }
+  if (new Set(want).size < 4) { draw(); $('check').textContent = 'That topic is already in this puzzle.'; return; }
   make(want); if (S.ids[g] !== want[g]) { const m = $('check').textContent; draw(); $('check').textContent = m; }
 };
 
@@ -63,7 +63,7 @@ const mine = () => Object.entries(puzzles).sort((a, b) => a[1].at - b[1].at);
 function lists() {
   $('saved').innerHTML = mine().map(([id, p]) => `<div class="item"><p>${p.groups.map(g => `<b>${esc(library()[g.topic]?.name ?? 'Missing topic')}</b>: ${esc(g.cards.join(', '))}`).join('<br>')}</p><button data-del="${esc(id)}">Remove</button></div>`).join('') || '<p>None yet.</p>';
   $('copy').disabled = !mine().length;
-  $('lib').innerHTML = Object.entries(library()).map(([id, t]) => { const e = entries(t); return `<div class="item"><p><b>${esc(t.name)}</b><br>${e.length} answers, such as ${esc(e.slice(0, 3).map(x => x.name).join(', '))}</p>${topics[id] ? `<button data-edit="${esc(id)}">Edit</button>` : '<span>In the game</span>'}</div>`; }).join('');
+  $('lib').innerHTML = Object.entries(library()).map(([id, t]) => { const e = entries(t); return `<div class="item"><p><b>${esc(t.name)}</b><br>${e.length} answers, such as ${esc(e.slice(0, 3).map(x => x.name).join(', '))}</p>${topics[id] && !CATEGORIES[id] ? `<button data-edit="${esc(id)}">Edit</button>` : '<span>In the game</span>'}</div>`; }).join('');
 }
 $('saved').onclick = e => { const id = e.target.dataset.del; if (id) remove('puzzles', id).catch(failed('copied')); };
 $('lib').onclick = e => { const id = e.target.dataset.edit; if (id) { S.draft = { id, name: topics[id].name, lastName: !!topics[id].lastName, tiers: topics[id].tiers.map(t => t.split('|').filter(Boolean).join(', ')) }; form(); $('draft').scrollIntoView(); } };
@@ -126,7 +126,7 @@ $('draft').onsubmit = e => {
   put('topics', id, { name, lastName: d.lastName, tiers, at: Date.now() }).then(() => {
     S.draft = null; S.topic = $('topic').value = ''; form();
     $('ai').textContent = `Saved ${name}.${repeats.length ? ` Skipped repeats: ${repeats.join(', ')}.` : ''} The puzzle above now uses it.`;
-    make([id, '', '']); 
+    make([id, '', '', '']); 
   }, failed('draftMsg'));
 };
 
@@ -134,7 +134,7 @@ $('draft').onsubmit = e => {
 function start(d) {
   if (d?.ids) S = d;
   $('topic').value = S.topic; form(); chips(); lists();
-  if (has(S.ids)) draw(); else if (!S.ids.length) make();
+  if (has(S.ids)) draw(); else make();
 }
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => S);

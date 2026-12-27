@@ -8,7 +8,8 @@
 <style>
 [data-view=ready],[data-view=pick]{--bg:#ff5533;--ink:#111;--tile:#111;--on:#fff;--dot:#fff}
 #ready h2{font-size:44px;margin:12px 0}#ready ol{list-style:none;margin:20px 0 0;padding:0}#ready li{padding:14px 0;border-top:2px solid #111;font-weight:600}#ready li b{display:block;font-size:22px;font-weight:800;line-height:1.2}
-#ready .go{margin-top:auto}#cat{font-weight:700;font-size:18px;margin-top:6px}#ask h2{margin-top:4px;min-height:39px}#ring{margin-top:10px;width:220px;min-width:0}#ring div{gap:6px}#ans{font-size:23px;width:76%}#msg{margin-top:8px;font-size:16px}#mine{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:4px 0 14px}#mine span{background:#111;color:#fff;border-radius:16px;padding:5px 12px;font-weight:600;font-size:15px}#pick h2{font-size:44px;margin:12px 0 6px}#choices{display:grid;gap:8px;margin-top:20px}#choices button{background:#111;color:#fff;min-height:58px;font-size:20px;overflow-wrap:anywhere}#msg3{margin-top:12px;font-weight:700}#msg2{max-width:36ch}#clue{min-height:28px;margin-top:4px;font-weight:700;font-size:20px;letter-spacing:.12em}#ask .row{grid-template-columns:1fr 1fr 1.7fr}#nudge{background:none;box-shadow:inset 0 0 0 2px #111}
+#ready .go{margin-top:auto}#cat{font-weight:700;font-size:18px;margin-top:6px}#ask h2{margin-top:4px;min-height:39px}#ring{margin-top:10px;width:220px;min-width:0}#ring div{gap:6px}#ans{font-size:23px;width:76%}#msg{margin-top:8px;font-size:16px}#board .four{--h:clamp(200px,32svh,320px)}#cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#cards button{min-height:56px;padding:0 2px;font-size:min(16px,calc((min(100vw,460px) - 54px)/4/var(--w)/.66))}#ready li{padding:9px 0;font-size:15px}#ready li b{font-size:19px}#ready h2{font-size:38px;margin:4px 0 8px}#ready ol{margin:14px 0}
+#mine{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:4px 0 14px}#mine span{background:#111;color:#fff;border-radius:16px;padding:5px 12px;font-weight:600;font-size:15px}#pick h2{font-size:44px;margin:12px 0 6px}#choices{display:grid;gap:8px;margin-top:20px}#choices button{background:#111;color:#fff;min-height:58px;font-size:20px;overflow-wrap:anywhere}#msg3{margin-top:12px;font-weight:700}#msg2{max-width:36ch}#clue{min-height:28px;margin-top:4px;font-weight:700;font-size:20px;letter-spacing:.12em}#ask .row{grid-template-columns:1fr 1fr 1.7fr}#nudge{background:none;box-shadow:inset 0 0 0 2px #111}
 #res p{font-weight:600}#sum>div{padding:8px 0}#noteForm{flex:none;margin-top:28px;border-top:2px solid var(--soft);padding-top:18px}#text{min-height:96px}#noteForm button{margin-top:4px}#again{margin-top:4px}
 </style>
 </head><body data-view="board"><main>
@@ -16,7 +17,7 @@
 <h1>Of a Kind</h1><p id="score"></p></header>
 
 <section id="guide" hidden>
-<h2>Sort in your own time</h2><p>Find three groups of four, like these dog breeds. There’s no clock.</p>
+<h2>Sort in your own time</h2><p>Find four groups of four, like these dog breeds. There’s no clock.</p>
 <div class="four demo"><span>Beagle</span><span>Poodle</span><span>Boxer</span><span>Pug</span><b>Basenji</b></div>
 <h2>Then think fast</h2><p>Name as many fifths as you can in 30 seconds. Each group has a twist you see when the clock starts, like “with an N in the name.”</p>
 <h2>Then pick one</h2><p>Choose the one you think is rarest. Only that one scores.</p>

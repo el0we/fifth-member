@@ -1,4 +1,4 @@
-// The test version at /try: sorting has no clock, then three fast questions, each with a secret twist.
+// The test version at /try: sorting has no clock, then four fast questions, each with a secret twist.
 // Players name as many as they can, then pick the one they think is rarest. Only that one scores.
 // It has its own puzzles and saves nothing, so it can't affect the live game.
 import { TRIALS } from './puzzles.js';
