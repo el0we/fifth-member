@@ -22,7 +22,7 @@ if (location.hostname === 'fifthmember.elowe.co') {
 </head><body data-view="board"><main>
 <header>
 <svg viewBox="0 0 100 100" aria-hidden="true"><path class="t" d="M9 0H47V47H0V9Q0 0 9 0ZM53 0H91Q100 0 100 9V47H53ZM0 53H47V100H9Q0 100 0 91ZM53 53H100V91Q100 100 91 100H53Z"/><circle class="b" cx="50" cy="50" r="30"/><circle class="d" cx="50" cy="50" r="24"/></svg>
-<h1>Of a Kind</h1><p id="score"></p><button id="help" aria-label="How to play" hidden>?</button>
+<h1>Of a Kind</h1><p id="score"></p><button id="bars" aria-label="Menu" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg></button>
 </header>
 
 <section id="guide" hidden>
@@ -33,6 +33,17 @@ if (location.hostname === 'fifthmember.elowe.co') {
 <p>Do it three times. Some names fit more than one group. A wrong group costs 20 points and a hint costs 40.</p>
 <button id="play" class="go">Play today’s puzzle</button>
 </section>
+
+<section id="menu" hidden><nav aria-label="Menu">
+<button id="today" hidden>Today’s puzzle</button><button data-p="guide">How to play</button><button data-p="mine">Your stats</button><button data-p="past">Archive</button><button id="share">Share the game</button><button data-p="note">Send feedback</button>
+</nav><p id="menuMsg" role="status"></p></section>
+
+<section id="mine" hidden><h2>Your stats</h2><div id="nums"></div><div id="scores"></div><p class="soft">Your stats are saved in this browser only.</p></section>
+
+<section id="past" hidden><h2>Archive</h2><p>Play any puzzle you missed. Archive games don’t change your streak or stats.</p><div id="days"></div><p id="pastMsg" role="status"></p></section>
+
+<section id="note" hidden><h2>Send feedback</h2><p>What’s confusing, missing or wrong? If we refused a good answer, tell us which one.</p>
+<form id="noteForm"><label for="text">Your message</label><textarea id="text" maxlength="1000"></textarea><p class="soft">Messages are anonymous, so we can’t write back.</p><p id="noteMsg" role="status"></p><button class="go">Send</button></form></section>
 
 <section id="board">
 <div class="four"><button class="slot"></button><button class="slot"></button><button class="slot"></button><button class="slot"></button><b>Your<br>fifth</b></div>
@@ -55,7 +66,7 @@ if (location.hostname === 'fifthmember.elowe.co') {
 
 <section id="end" hidden>
 <p id="total"></p><p id="split"></p><div id="sum"></div><p id="streak"></p>
-<button id="copy" class="hot">Copy result</button><p id="copied" role="status"></p>
+<button id="back" hidden>Back to today’s puzzle</button><button id="copy" class="hot">Copy result</button><p id="copied" role="status"></p>
 <p class="fine">Plays and answers are counted anonymously to improve the puzzles.</p>
 </section>
 </main><script type="module" src="/app.js"></script></body></html>

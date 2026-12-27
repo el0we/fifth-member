@@ -38,9 +38,13 @@ Categories and their answers are in `src/categories.js`. The gods and car brands
 - Scores use the estimated tiers until 30 people have answered that group that day. After that, they use the share of earlier players who gave the same answer. The threshold is `MIN_ANSWERS` in `src/game.js`.
 - A player's first valid answer is final. Its score doesn't change later.
 
+## Archive
+
+Players can open any earlier day from the menu. Those games send `past: true`: they are scored, but don't touch streaks, answer counts or player numbers. Rejected answers from archive games are still collected.
+
 ## Stats page
 
-`/stats` shows players, finish and return rates, puzzle difficulty, popular answers and rejected answers. Only people allowed by the `fifthmember` application in Cloudflare Access can open it. To set that up again:
+`/stats` shows players, finish and return rates, puzzle difficulty, popular answers, rejected answers and player feedback. Only people allowed by the `fifthmember` application in Cloudflare Access can open it. To set that up again:
 
 1. In Cloudflare, open **Zero Trust > Access controls > Applications**, choose **Create new application**, then **Self-hosted and private**.
 2. Add a public hostname: domain `ofakind.elowe.co`, path `stats`.
@@ -51,7 +55,7 @@ If the game moves to another domain, update `routes` in `wrangler.jsonc` and add
 
 ## What is stored
 
-A random ID kept in the player's browser, with that player's progress, score and valid answers for each day. Rejected answers are stored without the ID and deleted after 30 days. No names, emails or IP addresses.
+A random ID kept in the player's browser, with that player's progress, score and valid answers for each day. Rejected answers are stored without the ID and deleted after 30 days. Feedback messages are stored without the ID and kept until you delete them from the `feedback` table. No names, emails or IP addresses.
 
 ## Known limits
 

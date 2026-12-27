@@ -18,6 +18,7 @@ select{font:600 16px Onest,system-ui,sans-serif;min-height:44px;padding:0 10px;b
 <header><h1>Of a Kind stats</h1><p id="state" role="status">Loading…</p><div class="keys" id="keys"></div></header>
 <main id="main" hidden>
 <h2>Rejected answers</h2><p>What players typed that the game refused, over the last 30 days. Look here for missing answers and common misspellings.</p><div id="rejects"></div>
+<h2>Feedback</h2><p>The latest 50 messages from players.</p><div id="notes"></div>
 <h2>One day</h2><label>Puzzle <select id="day"></select></label><p id="quits" style="margin-top:12px"></p><div class="groups" id="groups"></div>
 <h2>Every day</h2><p>Scores, wrong groups and hints are averages for players who finished. “No fifth” is the share of groups where time ran out or the player passed.</p><div class="scroll" id="days"></div>
 </main>
@@ -35,6 +36,7 @@ async function load(day) {
   $('state').textContent = left > 0 ? `Puzzle ${D.today} is live. Puzzles start repeating ${left === 1 ? 'tomorrow' : `in ${left} days`}${left < 7 ? ', so add more soon' : ''}.` : 'Puzzles are now repeating. Add new ones.';
   $('keys').innerHTML = [[now.started, 'started today'], [now.finished, 'finished today'], [D.people, 'players in total'], [pct(D.next.back, D.next.players), `of ${D.next.players} new players came back the next day`], [pct(D.week.back, D.week.players), `of ${D.week.players} came back within a week`]].map(([n, l]) => `<div class="key"><b>${n}</b>${l}</div>`).join('');
   $('rejects').innerHTML = table(['Answer', 'Topic', 'Times'], D.rejects.map(r => [r.answer, r.topic, r.n]), 'None yet.');
+  $('notes').innerHTML = D.feedback.map(f => `<p style="border-top:1px solid var(--line);padding-top:10px;white-space:pre-line;overflow-wrap:anywhere">${esc(f.text)}<br><small>${date(f.day)}</small></p>`).join('') || '<p>None yet.</p>';
   $('day').innerHTML = Array.from({ length: D.today }, (_, i) => D.today - i).map(d => `<option value="${d}"${d === D.day ? ' selected' : ''}>${d}, ${date(d)}</option>`).join('');
   const q = D.quits, open = q.reduce((a, b) => a + b, 0);
   $('quits').textContent = open ? `${open} started but ${D.day === D.today ? 'haven’t finished yet' : 'didn’t finish'}: ${['before the first group', 'after one group', 'after two groups', 'on the last fifth'].map((l, i) => q[i] ? `${q[i]} ${l}` : '').filter(Boolean).join(', ')}.` : 'Everyone who started has finished.';

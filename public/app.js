@@ -24,7 +24,7 @@ save('player', player);
 
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 async function api(path, body) {
-  const r = await fetch('/api/' + path, body && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ day: S.day, ...body }) });
+  const r = await fetch('/api/' + path, body && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ day: S.day, past: S.past, ...body }) });
   const data = await r.json();
   if (!r.ok) throw new Error(data.error);
   return data;
@@ -32,7 +32,8 @@ async function api(path, body) {
 const problem = e => e instanceof TypeError || e instanceof SyntaxError ? 'Couldn’t connect. Try again.' : e.message;
 
 // solved: [{ group, name, cards, pick: { name, tier, points } | null }]
-let S, timer, busy = false, guide = false; // guide: the how-to is showing
+let S, T, FIRST, timer, busy = false, panel = ''; // S: the game on screen. T: today's puzzle number. panel: guide, menu, mine, past or note
+const PANELS = ['guide', 'menu', 'mine', 'past', 'note'];
 const last = () => S.solved.at(-1);
 const fifths = () => S.solved.reduce((n, g) => n + (g.pick?.points ?? 0), 0);
 const total = () => S.sort + fifths();
@@ -40,6 +41,7 @@ const open = () => S.cards.filter(c => !S.solved.some(g => g.cards.includes(c)))
 
 // Anonymous progress for the private stats page. If it fails, the game carries on.
 function report() {
+  if (S.past) return;
   const done = S.solved.length === GROUPS && (S.phase === 'res' || S.phase === 'end');
   fetch('/api/progress', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ day: S.day, player, solved: S.solved.length, ...S.n, sort: S.sort, total: total(), done }) }).catch(() => {});
@@ -47,18 +49,20 @@ function report() {
 
 function streak() {
   const h = load('history', {});
-  let d = S.day, n = 0;
+  let d = h[T] === undefined ? T - 1 : T, n = 0; // today still counts as open
   while (h[d] !== undefined) { n++; d--; }
   return n;
 }
 
 function draw() {
-  save('game', S);
-  const ph = S.phase, view = guide ? 'guide' : ph, g = last(), pick = g?.pick;
+  save(S.past ? 'past' : 'game', S);
+  const ph = S.phase, view = panel || ph, g = last(), pick = g?.pick;
   document.body.dataset.view = view;
-  for (const v of ['guide', 'board', 'ask', 'res', 'end']) $(v).hidden = v !== view;
-  $('help').hidden = ph === 'ask' || ph === 'res' || guide;
-  $('score').textContent = guide ? '' : ph === 'end' ? `Puzzle ${S.day}` : `${fifths()} points`;
+  for (const v of [...PANELS, 'board', 'ask', 'res', 'end']) $(v).hidden = v !== view;
+  $('bars').hidden = !panel && (ph === 'ask' || ph === 'res') || panel === 'guide' && !load('seen', 0); // no menu while the clock runs
+  $('bars').setAttribute('aria-label', panel ? 'Close' : 'Menu');
+  $('bars').querySelector('path').setAttribute('d', panel ? 'M5 5L19 19M19 5L5 19' : 'M3 6H21M3 12H21M3 18H21');
+  $('score').textContent = panel ? '' : ph === 'end' || S.past && !S.solved.length ? `Puzzle ${S.day}` : `${fifths()} points`;
   if (view === 'board') {
     slots.forEach((el, i) => {
       const t = S.sel[i];
@@ -79,7 +83,8 @@ function draw() {
     const n = streak();
     $('total').textContent = total();
     $('split').textContent = `out of ${MAX}, with ${S.sort} for sorting`;
-    $('streak').textContent = `${n > 1 ? `You’re on a ${n}-day streak. ` : ''}A new puzzle starts at midnight Mountain Time.`;
+    $('back').hidden = !S.past;
+    $('streak').textContent = S.past ? 'Archive games don’t change your streak.' : `${n > 1 ? `You’re on a ${n}-day streak. ` : ''}A new puzzle starts at midnight Mountain Time.`;
     $('sum').innerHTML = inOrder().map(g => {
       const p = g.pick?.points ?? 0, rare = (S.recap?.[g.group]?.rare ?? []).filter(x => x !== g.pick?.name).slice(0, 2);
       return `<div><i class="${p ? '' : 'none'}" style="--d:${SMALL[p] ?? 46}px">${esc(p)}</i><div><b>${esc(g.pick?.name ?? 'No fifth')}</b><p>${esc(g.name)}</p>${p === 100 ? '<p class="r">One of a kind</p>' : rare.length ? `<p class="r">Rarer: ${esc(rare.join(', '))}</p>` : ''}</div></div>`;
@@ -154,7 +159,9 @@ $('form').onsubmit = e => {
 $('pass').onclick = () => { if (!busy) { S.n.passes++; finish(null); } };
 $('next').onclick = async () => {
   if (S.solved.length === GROUPS) {
-    S.phase = 'end'; save('history', { ...load('history', {}), [S.day]: total() });
+    S.phase = 'end';
+    if (S.past) save('pastScores', { ...load('pastScores', {}), [S.day]: total() });
+    else { save('history', { ...load('history', {}), [S.day]: total() }); countOnes(); }
     draw(); scrollTo(0, 0); return recap();
   }
   S.phase = 'board';
@@ -162,29 +169,74 @@ $('next').onclick = async () => {
   draw(); scrollTo(0, 0);
 };
 async function recap() { if (!S.recap) try { S.recap = await api('recap', {}); draw(); } catch {} }
-// The how-to: shown first to new players, and from the header any time the clock isn't running.
-function showGuide(on) {
-  guide = on;
-  $('play').textContent = S.phase === 'end' ? 'Back to my score' : S.began ? 'Back to the game' : 'Play today’s puzzle';
-  draw(); scrollTo(0, 0);
-}
-$('help').onclick = () => { if (!busy) { showGuide(true); $('play').focus({ preventScroll: true }); } };
-$('play').onclick = () => { save('seen', 1); showGuide(false); };
-
 $('copy').onclick = async () => {
   const t = `Of a Kind ${S.day}: ${total()}/${MAX}\n` + inOrder().map(g => `⬛⬛⬛⬛${g.pick ? '🟠' : '⚪'} ${g.pick?.points ?? 0}`).join('\n') + `\n${location.origin}`;
   try { await navigator.clipboard.writeText(t); $('copied').textContent = 'Copied, with no spoilers.'; }
   catch { $('copied').style.whiteSpace = 'pre-line'; $('copied').textContent = t; }
 };
 
+// How many 100-point answers each finished game had.
+function countOnes() { save('ones', { ...load('ones', {}), [S.day]: S.solved.filter(g => g.pick?.points === 100).length }); }
+const date = d => new Date(Date.parse(FIRST) + (d - 1) * 864e5).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
+const fresh = p => ({ ...p, sel: [], solved: [], sort: 100, tried: [], phase: 'board', say: '', ends: 0, n: { wrong: 0, hints: 0, timeouts: 0, passes: 0 } });
+
+function show(p) {
+  if (busy) return;
+  panel = p;
+  if (p === 'guide') $('play').textContent = S.phase === 'end' ? 'Back to my score' : S.began ? 'Back to the game' : 'Play today’s puzzle';
+  if (p === 'menu') { $('today').hidden = !S.past; $('menuMsg').textContent = ''; }
+  if (p === 'mine') drawMine();
+  if (p === 'past') drawPast();
+  if (p === 'note') $('noteMsg').textContent = '';
+  draw(); scrollTo(0, 0);
+}
+function drawMine() {
+  const h = load('history', {}), days = Object.keys(h).map(Number).sort((a, b) => a - b), all = days.map(d => h[d]);
+  let best = 0, run = 0;
+  days.forEach((d, i) => { run = d === days[i - 1] + 1 ? run + 1 : 1; best = Math.max(best, run); });
+  const ones = Object.values(load('ones', {})).reduce((a, b) => a + b, 0), avg = all.length ? Math.round(all.reduce((a, b) => a + b, 0) / all.length) : 0;
+  $('nums').innerHTML = [[streak(), 'day streak'], [best, 'best streak'], [all.length, 'games played'], [avg, 'average score'], [Math.max(0, ...all), 'best score'], [ones, 'one of a kind']].map(([n, l]) => `<div><b>${esc(n)}</b>${l}</div>`).join('');
+  $('scores').innerHTML = days.reverse().slice(0, 14).map(d => `<p><span>${esc(date(d))}</span><b>${esc(h[d])}</b></p>`).join('') || '<p>Finish a puzzle to see your scores here.</p>';
+}
+function drawPast() {
+  const h = load('history', {}), p = load('pastScores', {});
+  $('pastMsg').textContent = '';
+  $('days').innerHTML = Array.from({ length: T - 1 }, (_, i) => T - 1 - i).map(d => `<button data-d="${d}"><span>${esc(date(d))}</span><b>${esc(h[d] ?? p[d] ?? 'Play')}</b></button>`).join('') || '<p>Today’s puzzle is the first one. It joins the archive tomorrow.</p>';
+}
+$('bars').onclick = () => show(panel ? '' : 'menu');
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && panel && !$('bars').hidden) show(''); });
+$('menu').onclick = e => { if (e.target.dataset.p) show(e.target.dataset.p); };
+$('play').onclick = () => { save('seen', 1); show(''); };
+$('days').onclick = e => {
+  const d = Number(e.target.closest('button')?.dataset.d);
+  if (d) send(async () => {
+    const old = load('past', null);
+    S = old?.day === d && old.phase !== 'end' ? old : { ...fresh(await api(`puzzle?day=${d}`)), past: true };
+    panel = ''; draw(); tick(); scrollTo(0, 0);
+  }, t => { $('pastMsg').textContent = t; });
+};
+function toToday() { S = load('game', null); if (S?.day !== T) return location.reload(); panel = ''; draw(); tick(); scrollTo(0, 0); }
+$('today').onclick = $('back').onclick = toToday;
+$('share').onclick = async () => {
+  try {
+    if (navigator.share) return await navigator.share({ title: 'Of a Kind', text: 'Find four of a kind, then add one of a kind.', url: location.origin });
+    await navigator.clipboard.writeText(location.origin); $('menuMsg').textContent = 'Link copied.';
+  } catch (e) { if (e?.name !== 'AbortError') $('menuMsg').textContent = location.origin; }
+};
+$('noteForm').onsubmit = e => {
+  e.preventDefault();
+  send(async () => { await api('feedback', { text: $('text').value }); $('text').value = ''; $('noteMsg').textContent = 'Sent. Thank you!'; }, t => { $('noteMsg').textContent = t; });
+};
+
 async function start() {
   try {
     const p = await api('puzzle'), old = load('game', null);
-    S = old?.day === p.day && old.cards.join() === p.cards.join() ? old
-      : { ...p, sel: [], solved: [], sort: 100, tried: [], phase: 'board', say: '', ends: 0 };
+    T = p.day; FIRST = p.start;
+    S = old?.day === p.day && old.cards.join() === p.cards.join() ? old : fresh(p);
     S.n ??= { wrong: S.tried.length, hints: 0, timeouts: 0, passes: 0 };
     // Skip it for anyone who has already played.
-    if (!load('seen', 0) && !S.began && !S.solved.length && !Object.keys(load('history', {})).length) showGuide(true);
+    if (!load('seen', 0) && !S.began && !S.solved.length && !Object.keys(load('history', {})).length) panel = 'guide';
+    if (S.phase === 'end') countOnes();
     draw(); tick(); if (S.phase === 'end') recap();
   } catch (e) { $('say').textContent = 'Couldn’t load today’s puzzle. Reload to try again.'; }
 }
@@ -192,5 +244,5 @@ start();
 // Someone who left the tab open overnight gets the new puzzle.
 document.addEventListener('visibilitychange', async () => {
   if (document.hidden || !S || S.phase !== 'end') return;
-  try { if ((await api('puzzle')).day !== S.day) location.reload(); } catch {}
+  try { if ((await api('puzzle')).day !== T) location.reload(); } catch {}
 });
