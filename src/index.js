@@ -1,6 +1,7 @@
 import { today, puzzleFor, cardsFor, matchGroup, judge, score, rareAnswers } from './game.js';
 import { START } from './puzzles.js';
 import { TABLES, saveFeedback, saveProgress, saveReject, cleanUp, report } from './stats.js';
+import { SAVES, loadSave, putSave } from './saves.js';
 import { trial } from './try.js';
 import { clue } from './twist.js';
 import { allowed } from './access.js';
@@ -12,7 +13,7 @@ let ready; // create the tables once per running copy of the Worker
 const setup = db => ready ??= db.batch([
   db.prepare('CREATE TABLE IF NOT EXISTS picks (day INTEGER, grp INTEGER, player TEXT, answer TEXT, tier INTEGER, points INTEGER, PRIMARY KEY (day, grp, player)) WITHOUT ROWID'),
   db.prepare('CREATE TABLE IF NOT EXISTS counts (day INTEGER, grp INTEGER, answer TEXT, n INTEGER, PRIMARY KEY (day, grp, answer)) WITHOUT ROWID'),
-  ...TABLES.map(t => db.prepare(t)),
+  ...[...TABLES, SAVES].map(t => db.prepare(t)),
 ]).catch(e => { ready = undefined; throw e; });
 
 // How many earlier players gave this answer, and how many answered at all.
@@ -67,6 +68,15 @@ async function api(request, env, ctx, path, params) {
     if (!text) return fail('Write something first.');
     try { await setup(env.DB); return (await saveFeedback(env.DB, now, text)).meta.changes ? json({ ok: true }) : fail('We’ve had a lot of messages today. Please try tomorrow.', 429); }
     catch (e) { console.error('Feedback not saved:', e); return fail('That didn’t send. Try again.', 500); }
+  }
+  // Save my streak: 'save' merges this device's results into the saved copy, 'load' reads it.
+  if (path === 'save' || path === 'load') {
+    if (!isPlayer(b?.player)) return fail('Bad request');
+    try {
+      await setup(env.DB);
+      const data = path === 'save' ? await putSave(env.DB, b.player, b, now) : await loadSave(env.DB, b.player);
+      return data ? json(data) : fail('We couldn’t find a streak for this link. Check that you copied all of it.', 404);
+    } catch (e) { console.error('Save problem:', e); return fail('That didn’t work. Try again.', 500); }
   }
   const day = b?.day, past = b?.past === true;
   // Yesterday still works, so nobody is cut off at midnight. Later days stay secret.

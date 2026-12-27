@@ -42,6 +42,12 @@ The last four names need no sorting, so their clock starts by itself a few secon
 - Scores use the estimated tiers until 30 people have answered that group that day. After that, they use the share of earlier players who gave the same answer. The threshold is `MIN_ANSWERS` in `src/game.js`.
 - A player's first valid answer is final. Its score doesn't change later.
 
+## Awards and saved streaks
+
+Awards are worked out in `public/awards.js` from finished daily games. Clean Sort and Four for Four need four groups.
+
+Save my streak stores a player's results in the `saves` table under their random ID, and their private link is `/#s=<that ID>`. Opening it on another device shows the saved streak and asks before changing anything. After that, both devices add new results to the same copy. The first result saved for a day stays. This only happens for players who create a link.
+
 ## Archive
 
 Players can open any earlier day from the menu. Those games send `past: true`: they are scored, but don't touch streaks, answer counts or player numbers. Rejected answers from archive games are still collected.
@@ -63,10 +69,11 @@ If the game moves to another domain, update `routes` in `wrangler.jsonc` and add
 
 ## What is stored
 
-A random ID kept in the player's browser, with that player's progress, score and valid answers for each day. Rejected answers are stored without the ID and deleted after 30 days. Feedback messages are stored without the ID and kept until you delete them from the `feedback` table. No names, emails or IP addresses.
+A random ID kept in the player's browser, with that player's progress, score and valid answers for each day. Rejected answers are stored without the ID and deleted after 30 days. Feedback messages are stored without the ID and kept until you delete them from the `feedback` table. For players who create a saved link, their daily scores, awards data and last finished game, kept until you delete them. No names, emails or IP addresses.
 
 ## Known limits
 
 - The timer and sorting score run in the browser, so a determined player could cheat. Fix this before adding a leaderboard.
 - There is no rate limiting yet, so someone could skew the answer counts. Add a Cloudflare rate limiting rule on `/api/*` before promoting the game widely.
-- Streaks are kept per device.
+- Results sent by Save my streak come from the browser, so awards could be faked. They are only shown to the player.
+- A saved link can't be cancelled, and anyone who has it can use it. To remove a saved copy, delete its row from the `saves` table.

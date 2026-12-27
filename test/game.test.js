@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { CATEGORIES } from '../src/categories.js';
 import { PUZZLES, THREES, TRIALS, START } from '../src/puzzles.js';
 import { twistsFor, openFor, clue } from '../src/twist.js';
+import { awards, newAwards, nextStreak, bestStreak } from '../public/awards.js';
+import { clean, merge } from '../src/saves.js';
 import { trial } from '../src/try.js';
 import { problems, solutions, generate } from '../src/make.js';
 import { LISTS, norm, today, puzzleFor, cardsFor, matchGroup, judge, score, rareAnswers } from '../src/game.js';
@@ -80,4 +82,24 @@ test('the test version: valid puzzles, fair twists, and answers held to them', (
   }
   assert.equal(trial('puzzle', { puzzle: 99 }), null);
   assert.equal(trial('fifth', { puzzle: 1, group: 9 }), null);
+});
+
+test('awards come from finished games', () => {
+  const day = (t, o = 0, x = {}) => ({ t, o, ...x }), names = l => l.map(a => a.name);
+  assert.equal(awards({}).length, 17); assert.equal(awards({}).filter(a => a.earned).length, 0);
+  const days = { 1: day(200), 2: day(250, 1), 4: day(300), 5: day(410), 6: day(500, 4, { clean: true, all: true }) };
+  assert.equal(bestStreak(days), 3);
+  assert.deepEqual(names(newAwards(days, 6)), ['3 days in a row', 'Four for Four', 'Clean Sort', '450 Club', 'Perfect 500']);
+  assert.deepEqual(names(newAwards({ 1: day(200), 2: day(410) }, 2)), ['400 Club']);
+  assert.deepEqual(nextStreak(days, 3), { goal: 7, left: 4 });
+  assert.deepEqual(nextStreak({}, 1), { goal: 3, left: 2 });
+});
+
+test('saved streaks keep the first result and drop bad data', () => {
+  const game = { day: 5, phase: 'end', cards: [], solved: [], tried: [] };
+  const c = clean({ days: { 1: [300, 1, 3], 2: [999, 0, 0], 9: [100, 0, 0], x: [1, 0, 0], 3: [200, null, 0], 4: ['<b>', 0, 0] }, game }, 5);
+  assert.deepEqual(c, { days: { 1: [300, 1, 3], 3: [200, null, 0] }, game });
+  assert.equal(clean({ game: { ...game, phase: 'ask' } }, 5).game, null); assert.equal(clean({ game: { ...game, day: 6 } }, 5).game, null); assert.deepEqual(clean(null, 5).days, {});
+  assert.deepEqual(merge({ days: { 1: [100, 0, 0] }, game: null }, c).days, { 1: [100, 0, 0], 3: [200, null, 0] });
+  assert.equal(merge({ days: {}, game }, { days: {}, game: { ...game, other: 1 } }).game, game);
 });

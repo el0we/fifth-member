@@ -35,10 +35,19 @@ if (location.hostname === 'fifthmember.elowe.co') {
 </section>
 
 <section id="menu" hidden><nav aria-label="Menu">
-<button id="today" hidden>Today’s puzzle</button><button data-p="guide">How to play</button><button data-p="mine">Your stats</button><button data-p="past">Archive</button><button id="share">Share the game</button><button data-p="note">Send feedback</button>
+<button id="today" hidden>Today’s puzzle</button><button data-p="guide">How to play</button><button data-p="mine">Your stats</button><button data-p="won">Awards</button><button data-p="keep">Save my streak</button><button data-p="past">Archive</button><button id="share">Share the game</button><button data-p="note">Send feedback</button>
 </nav><p id="menuMsg" role="status"></p></section>
 
-<section id="mine" hidden><h2>Your stats</h2><div id="nums"></div><div id="scores"></div><p class="soft">Your stats are saved in this browser only.</p></section>
+<section id="mine" hidden><h2>Your stats</h2><div id="nums"></div><div id="scores"></div><p class="soft" id="where"></p></section>
+
+<section id="won" hidden><h2>Awards</h2><p id="tally"></p><div id="badges"></div></section>
+
+<section id="keep" hidden><h2>Save my streak</h2><p id="keepText"></p>
+<div id="linkBox" hidden><p id="link"></p><button id="sendLink" class="go">Send it to myself</button><button id="copyLink">Copy link</button></div>
+<button id="makeLink" class="go">Create my link</button><p id="keepMsg" role="status"></p>
+<p class="soft">Keep the link private. Anyone who opens it can play as you. We store your results under a random ID, with no name or email.</p></section>
+
+<section id="bring" hidden><h2>Welcome back</h2><p id="bringText"></p><div id="bringNums"></div><p id="bringMsg" role="status"></p><button id="bringYes" class="go">Bring back my streak</button><button id="bringNo">Not now</button></section>
 
 <section id="past" hidden><h2>Archive</h2><p>Play any puzzle you missed. Archive games don’t change your streak or stats.</p><div id="days"></div><p id="pastMsg" role="status"></p></section>
 
@@ -65,7 +74,7 @@ if (location.hostname === 'fifthmember.elowe.co') {
 <section id="res" hidden><div id="hit" role="status"><b id="pts"></b><span id="what"></span></div><h2 id="tier"></h2><button id="next" class="go">Continue</button></section>
 
 <section id="end" hidden>
-<p id="total"></p><p id="split"></p><div id="sum"></div><p id="streak"></p>
+<p id="total"></p><p id="split"></p><div id="fresh"></div><div id="sum"></div><p id="streak"></p>
 <button id="back" hidden>Back to today’s puzzle</button><button id="copy" class="hot">Copy result</button><p id="copied" role="status"></p>
 <p class="fine">Plays and answers are counted anonymously to improve the puzzles.</p>
 </section>

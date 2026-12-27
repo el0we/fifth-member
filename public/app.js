@@ -1,3 +1,5 @@
+import { awards, bestStreak, newAwards, nextStreak } from './awards.js';
+
 const TIER = ['Everyone says it', 'Well known', 'Nicely done', 'Rare', 'One of a kind'];
 const SIZE = { 0: 150, 10: 150, 30: 190, 50: 240, 75: 310, 100: 430 }, SMALL = { 0: 46, 10: 46, 30: 54, 50: 62, 75: 74, 100: 86 }; // rarer answers get bigger circles
 const SECONDS = 30, GROUPS = () => S.cards.length / 4, MAX = () => 100 + 100 * GROUPS(); // the first two days had three groups
@@ -19,6 +21,10 @@ if (location.hash.startsWith('#m=')) {
   } catch {}
   history.replaceState(null, '', location.pathname);
 }
+// A saved streak's private link. The part after # never reaches a server log.
+const incoming = location.hash.match(/^#s=([\w-]{8,64})$/)?.[1];
+if (location.hash.startsWith('#s=')) history.replaceState(null, '', location.pathname);
+addEventListener('hashchange', () => { if (location.hash.startsWith('#s=')) location.reload(); });
 const player = load('player', null) ?? crypto.randomUUID();
 save('player', player);
 
@@ -32,8 +38,8 @@ async function api(path, body) {
 const problem = e => e instanceof TypeError || e instanceof SyntaxError ? 'Couldn’t connect. Try again.' : e.message;
 
 // solved: [{ group, name, cards, pick: { name, tier, points } | null }]
-let S, T, FIRST, timer, busy = false, panel = ''; // S: the game on screen. T: today's puzzle number. panel: guide, menu, mine, past or note
-const PANELS = ['guide', 'menu', 'mine', 'past', 'note'];
+let S, T, FIRST, timer, busy = false, panel = ''; // S: the game on screen. T: today's puzzle number. panel: one of PANELS, or empty
+const PANELS = ['guide', 'menu', 'mine', 'won', 'keep', 'bring', 'past', 'note'];
 const last = () => S.solved.at(-1);
 const fifths = () => S.solved.reduce((n, g) => n + (g.pick?.points ?? 0), 0);
 const total = () => S.sort + fifths();
@@ -59,7 +65,7 @@ function draw() {
   const ph = S.phase, view = panel || ph, g = last(), pick = g?.pick;
   document.body.dataset.view = view; document.body.dataset.n = GROUPS();
   for (const v of [...PANELS, 'board', 'ask', 'res', 'end']) $(v).hidden = v !== view;
-  $('bars').hidden = !panel && (ph === 'ask' || ph === 'res') || panel === 'guide' && !load('seen', 0); // no menu while the clock runs
+  $('bars').hidden = !panel && (ph === 'ask' || ph === 'res') || panel === 'guide' && !load('seen', 0) || panel === 'bring'; // no menu while the clock runs
   $('bars').setAttribute('aria-label', panel ? 'Close' : 'Menu');
   $('bars').querySelector('path').setAttribute('d', panel ? 'M5 5L19 19M19 5L5 19' : 'M3 6H21M3 12H21M3 18H21');
   $('score').textContent = panel ? '' : ph === 'end' || S.past && !S.solved.length ? `Puzzle ${S.day}` : `${fifths()} points`;
@@ -83,11 +89,12 @@ function draw() {
     $('hit').style.setProperty('--d', SIZE[n] + 'px'); $('hit').className = n ? '' : 'none';
     $('pts').textContent = n; $('what').textContent = pick?.name ?? ''; $('tier').textContent = pick ? TIER[pick.tier] : 'No fifth this time';
   } else if (view === 'end') {
-    const n = streak();
+    const n = streak(), next = nextStreak(results(), n);
+    $('fresh').innerHTML = S.past ? '' : newAwards(results(), S.day).map(a => `<div>${badge(a)}<p>New award<b>${esc(a.name)}</b>${esc(a.about ?? '')}</p></div>`).join('');
     $('total').textContent = total();
     $('split').textContent = `out of ${MAX()}, with ${S.sort} for sorting`;
     $('back').hidden = !S.past;
-    $('streak').textContent = S.past ? 'Archive games don’t change your streak.' : `${n > 1 ? `You’re on a ${n}-day streak. ` : ''}A new puzzle starts at midnight Mountain Time.`;
+    $('streak').textContent = S.past ? 'Archive games don’t change your streak.' : `${n > 1 ? `You’re on a ${n}-day streak. ` : ''}${next ? `${next.left} more ${next.left === 1 ? 'day' : 'days'} in a row to your ${next.goal}-day award. ` : ''}A new puzzle starts at midnight Mountain Time.`;
     $('sum').innerHTML = inOrder().map(g => {
       const p = g.pick?.points ?? 0, rare = (S.recap?.[g.group]?.rare ?? []).filter(x => x !== g.pick?.name).slice(0, 2);
       return `<div><i class="${p ? '' : 'none'}" style="--d:${SMALL[p] ?? 46}px">${esc(p)}</i><div><b>${esc(g.pick?.name ?? 'No fifth')}</b><p>${esc(g.name)}</p>${p === 100 ? '<p class="r">One of a kind</p>' : rare.length ? `<p class="r">Rarer: ${esc(rare.join(', '))}</p>` : ''}</div></div>`;
@@ -183,8 +190,10 @@ $('next').onclick = async () => {
   if (S.solved.length === GROUPS()) {
     S.phase = 'end';
     if (S.past) save('pastScores', { ...load('pastScores', {}), [S.day]: total() });
-    else { save('history', { ...load('history', {}), [S.day]: total() }); countOnes(); }
-    draw(); scrollTo(0, 0); return recap();
+    else if (load('history', {})[S.day] === undefined) { save('history', { ...load('history', {}), [S.day]: total() }); countDay(); } // the first result stays
+    draw(); scrollTo(0, 0);
+    if (!S.past) sync(); // after draw, which saves the finished game
+    return recap();
   }
   S.phase = 'board';
   if (S.solved.length === GROUPS() - 1) S.sel = open();
@@ -197,8 +206,33 @@ $('copy').onclick = async () => {
   catch { $('copied').style.whiteSpace = 'pre-line'; $('copied').textContent = t; }
 };
 
-// How many 100-point answers each finished game had.
-function countOnes() { save('ones', { ...load('ones', {}), [S.day]: S.solved.filter(g => g.pick?.points === 100).length }); }
+// What awards need from today's finished game: 100-point answers, and marks (1 clean sort, 2 a fifth in every group).
+function countDay() {
+  save('ones', { ...load('ones', {}), [S.day]: S.solved.filter(g => g.pick?.points === 100).length });
+  if (GROUPS() === 4) save('marks', { ...load('marks', {}), [S.day]: (S.sort === 100 && !S.n.wrong && !S.n.hints ? 1 : 0) + (S.solved.every(g => g.pick) ? 2 : 0) });
+}
+function results() {
+  const h = load('history', {}), o = load('ones', {}), m = load('marks', {});
+  return Object.fromEntries(Object.keys(h).map(d => [d, { t: h[d], o: o[d] ?? null, clean: !!(m[d] & 1), all: !!(m[d] & 2) }]));
+}
+const badge = a => `<span class="badge${a.earned ? ' won' : ''}" aria-hidden="true">${esc(a.mark)}</span>`;
+
+// Save my streak. Once a player has a link, finished games are merged with the saved copy, which other devices share.
+const pack = () => Object.fromEntries(Object.entries(results()).map(([d, r]) => [d, [r.t, r.o, r.clean + 2 * r.all]]));
+function unpack(days) { // add results this browser doesn't have
+  const h = load('history', {}), o = load('ones', {}), m = load('marks', {});
+  for (const [d, [t, ones, marks]] of Object.entries(days)) if (h[d] === undefined) { h[d] = t; if (ones !== null) o[d] = ones; m[d] = marks; }
+  save('history', h); save('ones', o); save('marks', m);
+}
+async function push() {
+  const g = load('game', null), r = await api('save', { player, days: pack(), game: g?.phase === 'end' ? g : null });
+  unpack(r.days);
+  if (r.game?.day === T && g?.day === T && g.phase !== 'end') { // already finished on another device
+    save('game', r.game);
+    if (!S.past) { clearInterval(timer); clearInterval(count); S = r.game; }
+  }
+}
+const sync = () => load('linked', 0) ? push().then(() => { if (S.phase === 'end' || panel) draw(); }).catch(() => {}) : undefined;
 const date = d => new Date(Date.parse(FIRST) + (d - 1) * 864e5).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' });
 const fresh = p => ({ ...p, sel: [], solved: [], sort: 100, tried: [], phase: 'board', say: '', ends: 0, n: { wrong: 0, hints: 0, timeouts: 0, passes: 0 } });
 
@@ -208,18 +242,59 @@ function show(p) {
   if (p === 'guide') $('play').textContent = S.phase === 'end' ? 'Back to my score' : S.began ? 'Back to the game' : 'Play today’s puzzle';
   if (p === 'menu') { $('today').hidden = !S.past; $('menuMsg').textContent = ''; }
   if (p === 'mine') drawMine();
+  if (p === 'won') drawWon();
+  if (p === 'keep') { $('keepMsg').textContent = ''; drawKeep(); }
   if (p === 'past') drawPast();
   if (p === 'note') $('noteMsg').textContent = '';
   draw(); scrollTo(0, 0);
 }
 function drawMine() {
   const h = load('history', {}), days = Object.keys(h).map(Number).sort((a, b) => a - b), all = days.map(d => h[d]);
-  let best = 0, run = 0;
-  days.forEach((d, i) => { run = d === days[i - 1] + 1 ? run + 1 : 1; best = Math.max(best, run); });
   const ones = Object.values(load('ones', {})).reduce((a, b) => a + b, 0), avg = all.length ? Math.round(all.reduce((a, b) => a + b, 0) / all.length) : 0;
-  $('nums').innerHTML = [[streak(), 'day streak'], [best, 'best streak'], [all.length, 'games played'], [avg, 'average score'], [Math.max(0, ...all), 'best score'], [ones, 'one of a kind']].map(([n, l]) => `<div><b>${esc(n)}</b>${l}</div>`).join('');
+  $('nums').innerHTML = [[streak(), 'day streak'], [bestStreak(h), 'best streak'], [all.length, 'games played'], [avg, 'average score'], [Math.max(0, ...all), 'best score'], [ones, 'one of a kind']].map(([n, l]) => `<div><b>${esc(n)}</b>${l}</div>`).join('');
+  $('where').textContent = load('linked', 0) ? 'Your stats are saved to your private link.' : 'Your stats are saved in this browser only. To keep them safe, open the menu and choose Save my streak.';
   $('scores').innerHTML = days.reverse().slice(0, 14).map(d => `<p><span>${esc(date(d))}</span><b>${esc(h[d])}</b></p>`).join('') || '<p>Finish a puzzle to see your scores here.</p>';
 }
+function drawWon() {
+  const all = awards(results()), sets = [...new Set(all.map(a => a.set))];
+  $('tally').textContent = `${all.filter(a => a.earned).length} of ${all.length} earned. Archive games don’t count.`;
+  $('badges').innerHTML = sets.map(s => `<h3>${esc(s)}</h3><ul class="${s === 'Great games' ? 'wide' : ''}">${all.filter(a => a.set === s).map(a =>
+    `<li class="${a.earned ? 'won' : ''}">${badge(a)}${a.about ? `<b>${esc(a.name)}</b><span>${esc(a.about)}</span>` : `<span class="vh">${esc(a.name)}</span>`}<span class="vh">${a.earned ? 'Earned' : 'Not yet'}</span></li>`).join('')}</ul>`).join('');
+}
+const myLink = () => `${location.origin}/#s=${player}`;
+function drawKeep() {
+  const linked = !!load('linked', 0), any = Object.keys(load('history', {})).length;
+  $('keepText').textContent = linked ? 'Your streak is saved. Open this link on any phone or computer to bring back your streak, scores and awards. New results are added by themselves.'
+    : any ? 'Your streak is only in this browser right now. Create a private link and send it to yourself, so a new phone or cleared browser can’t wipe it out.' : 'Finish your first puzzle, then come back here to save your streak.';
+  $('linkBox').hidden = !linked; $('makeLink').hidden = linked || !any; $('sendLink').hidden = !navigator.share;
+  $('link').textContent = linked ? myLink() : '';
+}
+$('makeLink').onclick = () => send(async () => { await push(); save('linked', 1); drawKeep(); $('keepMsg').textContent = 'Saved. Now send the link to yourself.'; }, t => { $('keepMsg').textContent = t; });
+$('copyLink').onclick = async () => { try { await navigator.clipboard.writeText(myLink()); $('keepMsg').textContent = 'Copied. Paste it somewhere safe.'; } catch { $('keepMsg').textContent = 'Press and hold the link above to copy it.'; } };
+$('sendLink').onclick = () => navigator.share({ title: 'My Of a Kind streak', text: 'My private Of a Kind link. It brings back my streak.', url: myLink() }).catch(() => {});
+
+// Opened from a saved link: show whose results these are before changing anything.
+let found;
+async function bring() {
+  panel = 'bring'; $('bringYes').hidden = true; $('bringNums').innerHTML = ''; $('bringText').textContent = 'Finding your streak…'; draw();
+  try {
+    found = await api('load', { player: incoming });
+    const all = Object.values(found.days), mine = Object.keys(load('history', {})).length;
+    $('bringNums').innerHTML = [[bestStreak(found.days), 'best streak'], [all.length, 'games played'], [Math.max(0, ...all.map(d => d[0])), 'best score']].map(([n, l]) => `<div><b>${esc(n)}</b>${l}</div>`).join('');
+    $('bringText').textContent = `This link has a saved streak.${mine ? ` This browser already has ${mine} finished ${mine === 1 ? 'game' : 'games'}. They’ll be combined, and the saved result is kept if both have the same day.` : ''} Only continue if it’s yours.`;
+    $('bringYes').hidden = false;
+  } catch (e) { $('bringText').textContent = problem(e); }
+}
+$('bringYes').onclick = () => {
+  const h = load('history', {}), o = load('ones', {}), m = load('marks', {});
+  for (const d of Object.keys(found.days)) { delete h[d]; delete o[d]; delete m[d]; } // the saved result wins
+  save('history', h); save('ones', o); save('marks', m); unpack(found.days);
+  save('player', incoming); save('linked', 1); save('seen', 1);
+  if (found.game?.day === T) save('game', found.game);
+  location.reload();
+};
+$('bringNo').onclick = () => show(load('seen', 0) || S.began ? '' : 'guide');
+
 function drawPast() {
   const h = load('history', {}), p = load('pastScores', {});
   $('pastMsg').textContent = '';
@@ -258,8 +333,9 @@ async function start() {
     S.n ??= { wrong: S.tried.length, hints: 0, timeouts: 0, passes: 0 };
     // Skip it for anyone who has already played.
     if (!load('seen', 0) && !S.began && !S.solved.length && !Object.keys(load('history', {})).length) panel = 'guide';
-    if (S.phase === 'end') countOnes();
+    if (S.phase === 'end') countDay();
     draw(); tick(); countDown(); if (S.phase === 'end') recap();
+    if (incoming && incoming !== player) bring(); else sync();
   } catch (e) { $('say').textContent = 'Couldn’t load today’s puzzle. Reload to try again.'; }
 }
 start();
