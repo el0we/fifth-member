@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { CATEGORIES } from '../src/categories.js';
 import { PUZZLES, TRIALS, START } from '../src/puzzles.js';
 import { twistsFor, clue } from '../src/twist.js';
+import { DRAFTS } from '../src/drafts.js';
 import { trial } from '../src/try.js';
 import { problems, solutions, generate } from '../src/make.js';
 import { LISTS, norm, today, puzzleFor, cardsFor, matchGroup, judge, score, rareAnswers } from '../src/game.js';
@@ -83,3 +84,9 @@ test('the test version: valid puzzles, fair twists, and answers held to them', (
   assert.equal(trial('puzzle', { puzzle: 99 }), null);
   assert.equal(trial('name', { puzzle: 1, group: 9 }), null);
 });
+
+test('drafts have one solution and names from their lists', () => DRAFTS.forEach((p, n) => {
+  assert.equal(Object.keys(p).length, 4);
+  for (const id of Object.keys(p)) for (const c of p[id]) assert.ok(LISTS[id].some(e => e.name === c), `${c} is not in ${id}`);
+  assert.deepEqual(problems(Object.keys(p).map(id => CATEGORIES[id]), Object.values(p)), [], `draft ${n + 1}`);
+}));
