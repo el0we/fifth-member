@@ -6,11 +6,12 @@
   "assets": { "directory": "./public" },
   // No database_id on purpose: Cloudflare creates the database on the first deploy.
   "d1_databases": [{ "binding": "DB" }],
-  "workers_dev": true,
+  "routes": [{ "pattern": "fifthmember.elowe.co", "custom_domain": true }],
+  "workers_dev": false,
   "preview_urls": false,
   // Deletes old rejected answers every morning.
   "triggers": { "crons": ["0 10 * * *"] },
-  // Who can open /stats is set in Cloudflare Access. These two are not secret. While they are empty, /stats stays locked.
-  "vars": { "ACCESS_TEAM_URL": "", "ACCESS_AUD": "" },
+  // Who can open /stats is set in Cloudflare Access. These two are not secret. If either is empty, /stats stays locked.
+  "vars": { "ACCESS_TEAM_URL": "https://timberlinereps.cloudflareaccess.com", "ACCESS_AUD": "13564fd2f659486927cfa16195f28d99c315eaa06de0a20653276fc6bda02ef5" },
   "observability": { "enabled": true }
 }

@@ -1,5 +1,7 @@
 # Fifth Member
 
+Live at https://fifthmember.elowe.co
+
 A daily puzzle. Sort 12 names into three bands of four, then name a fifth member of each. Rarer answers score more.
 
 ## Put it online
@@ -38,14 +40,14 @@ Categories and their answers are in `src/categories.js`. The gods and car brands
 
 ## Stats page
 
-`/stats` shows players, finish and return rates, puzzle difficulty, popular answers and rejected answers. It stays locked until Cloudflare Access is set up:
+`/stats` shows players, finish and return rates, puzzle difficulty, popular answers and rejected answers. Only people allowed by the `fifthmember` application in Cloudflare Access can open it. To set that up again:
 
 1. In Cloudflare, open **Zero Trust > Access controls > Applications**, choose **Create new application**, then **Self-hosted and private**.
-2. Add a public hostname: domain `fifth-member.apps-2ec.workers.dev`, path `stats`.
+2. Add a public hostname: domain `fifthmember.elowe.co`, path `stats`.
 3. Add an Allow policy with your own email address only.
 4. Copy the application's **AUD tag** into `ACCESS_AUD` in `wrangler.jsonc`, and your team address (`https://<team>.cloudflareaccess.com`, no slash at the end) into `ACCESS_TEAM_URL`. Push.
 
-If the game moves to its own domain, add that domain with the path `stats` to the same application.
+If the game moves to another domain, update `routes` in `wrangler.jsonc` and add that domain with the path `stats` to the same application.
 
 ## What is stored
 
