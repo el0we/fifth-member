@@ -18,7 +18,7 @@ async function api(path, body) {
 const problem = e => e instanceof TypeError || e instanceof SyntaxError ? 'Couldn’t connect. Try again.' : e.message;
 
 // solved: [{ group, name, cards, pick: { name, tier, points } | null }]
-let S, timer, busy = false;
+let S, timer, busy = false, guide = false; // guide: the how-to is showing
 const last = () => S.solved.at(-1);
 const fifths = () => S.solved.reduce((n, g) => n + (g.pick?.points ?? 0), 0);
 const total = () => S.sort + fifths();
@@ -43,6 +43,8 @@ function draw() {
   const ph = S.phase, ask = ph === 'ask' || ph === 'res', g = last();
   const up = ask ? g.cards : ph === 'board' ? S.sel : [], pick = ph === 'res' ? g.pick : null;
   $('board').hidden = ph !== 'board'; $('ask').hidden = !ask; $('end').hidden = ph !== 'end';
+  $('help').hidden = ask || guide; $('guide').hidden = !guide; $('stage').hidden = guide;
+  if (guide) $('board').hidden = $('end').hidden = true;
   $('score').textContent = ph === 'end' ? `Puzzle ${S.day}` : `${fifths()} points`;
   slots.forEach((el, i) => {
     const t = i < 4 ? up[i] : pick?.name;
@@ -144,6 +146,19 @@ $('next').onclick = async () => {
   draw(); scrollTo(0, 0);
 };
 async function recap() { if (!S.recap) try { S.recap = await api('recap', {}); draw(); } catch {} }
+// The how-to: shown first to new players, and from the header any time the clock isn't running.
+const demo = $('stage').cloneNode(true);
+demo.removeAttribute('id'); demo.className = 'stage'; demo.inert = true;
+demo.querySelectorAll('.slot').forEach((el, i) => { el.classList.add('on'); el.querySelector('span').textContent = ['Beagle', 'Poodle', 'Boxer', 'Pug', 'Basenji'][i]; });
+$('demo').append(demo);
+function showGuide(on) {
+  guide = on;
+  $('play').textContent = S.phase === 'end' ? 'Back to my score' : S.began ? 'Back to the game' : 'Play today’s puzzle';
+  draw(); scrollTo(0, 0);
+}
+$('help').onclick = () => { if (!busy) { showGuide(true); $('play').focus({ preventScroll: true }); } };
+$('play').onclick = () => { save('seen', 1); showGuide(false); };
+
 $('copy').onclick = async () => {
   const t = `Fifth Member ${S.day}: ${total()}/${MAX}\nSorting: ${S.sort}\n` + [...S.solved].sort((a, b) => a.group - b.group).map((g, i) => `Band ${i + 1}: ${g.pick ? `${TIER[g.pick.tier]} (${g.pick.points})` : 'no fifth'}`).join('\n') + `\n${location.origin}`;
   try { await navigator.clipboard.writeText(t); $('copied').textContent = 'Copied, with no spoilers.'; }
@@ -156,6 +171,8 @@ async function start() {
     S = old?.day === p.day && old.cards.join() === p.cards.join() ? old
       : { ...p, sel: [], solved: [], sort: 100, tried: [], phase: 'board', say: '', ends: 0 };
     S.n ??= { wrong: S.tried.length, hints: 0, timeouts: 0, passes: 0 };
+    // Skip it for anyone who has already played.
+    if (!load('seen', 0) && !S.began && !S.solved.length && !Object.keys(load('history', {})).length) showGuide(true);
     draw(); tick(); if (S.phase === 'end') recap();
   } catch (e) { $('say').textContent = 'Couldn’t load today’s puzzle. Reload to try again.'; }
 }
