@@ -2,12 +2,21 @@
 import { norm } from './game.js';
 
 // Topic { name, tiers: ['A|B=Bee', ...] } -> [{ name, keys, tier }]
-export const entries = topic => topic.tiers.flatMap((line, tier) => line.split('|').map(s => s.trim()).filter(Boolean)
-  .map(s => { const f = s.split('=').map(x => x.trim()); return { name: f[0], keys: f.map(norm), tier }; }));
+// Lists are long, so each is read once and remembered until its text changes.
+const memo = new WeakMap();
+export function entries(topic) {
+  const text = topic.tiers.join('\n'), old = memo.get(topic);
+  if (old?.text === text) return old.list;
+  const list = topic.tiers.flatMap((line, tier) => line.split('|').map(s => s.trim()).filter(Boolean)
+    .map(s => { const f = s.split('=').map(x => x.trim()); return { name: f[0], keys: f.map(norm), tier }; }));
+  memo.set(topic, { text, list, keys: new Set(list.flatMap(e => e.keys)) });
+  return list;
+}
+const keysOf = topic => { entries(topic); return memo.get(topic).keys; };
 
 // How many ways the cards split into the topics, four each.
 export function solutions(topics, groups) {
-  const keys = topics.map(t => new Set(entries(t).flatMap(e => e.keys)));
+  const keys = topics.map(keysOf);
   const fits = groups.flat().map(c => keys.flatMap((k, i) => k.has(norm(c)) ? [i] : [])).sort((a, b) => a.length - b.length);
   const room = groups.map(() => 4);
   const count = k => k === fits.length ? 1 : fits[k].reduce((n, i) => {
@@ -19,7 +28,7 @@ export function solutions(topics, groups) {
 
 // Cards that also fit another topic in the puzzle.
 export const decoys = (topics, groups) => groups.flatMap((g, i) => g.flatMap(c => topics.flatMap((t, j) =>
-  j !== i && entries(t).some(e => e.keys.includes(norm(c))) ? [{ card: c, topic: t.name }] : [])));
+  j !== i && keysOf(t).has(norm(c)) ? [{ card: c, topic: t.name }] : [])));
 
 export function problems(topics, groups) {
   const out = [], cards = groups.flat();
@@ -28,7 +37,7 @@ export function problems(topics, groups) {
   if (out.length) return out;
   const n = solutions(topics, groups);
   if (n !== 1) out.push(`This can be solved ${n} ways. Change a card.`);
-  topics.forEach(t => { const left = entries(t).filter(e => !cards.some(c => norm(c) === norm(e.name))).length; if (left < 8) out.push(`${t.name} has only ${left} possible fifths left.`); });
+  topics.forEach(t => { const used = new Set(cards.map(norm)), left = entries(t).filter(e => !used.has(e.keys[0])).length; if (left < 8) out.push(`${t.name} has only ${left} possible fifths left.`); });
   return out;
 }
 
@@ -45,10 +54,11 @@ export function generate(library, want = ['', '', '', ''], tries = 250) {
     if (new Set(ids).size < ids.length || ids.some(i => !i)) continue;
     const topics = ids.map(id => library[id]), used = new Set();
     const groups = ids.map((id, i) => {
-      const others = new Set(ids.flatMap((o, j) => j === i ? [] : cache[o].flatMap(e => e.keys)));
-      // Cards come from the more familiar tiers, so the rare names stay available as fifths.
-      const pool = mix(cache[id].filter(e => e.tier < 4 && !used.has(norm(e.name))));
-      const shared = pool.filter(e => e.keys.some(k => others.has(k))).slice(0, Math.floor(Math.random() * 4));
+      const others = topics.filter((_, j) => j !== i).map(keysOf);
+      // Cards are the best-known names only: the first 40 in the easier tiers. Rare names stay available as fifths.
+      const easy = cache[id].filter(e => e.tier < 3), known = easy.length < 12 ? cache[id].filter(e => e.tier < 4) : easy.slice(0, 40);
+      const pool = mix(known.filter(e => !used.has(norm(e.name))));
+      const shared = pool.filter(e => e.keys.some(k => others.some(o => o.has(k)))).slice(0, Math.floor(Math.random() * 4));
       const four = [...shared, ...pool.filter(e => !shared.includes(e))].slice(0, 4).map(e => e.name);
       four.forEach(c => used.add(norm(c)));
       return mix(four);

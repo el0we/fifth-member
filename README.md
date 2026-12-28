@@ -80,3 +80,9 @@ A random ID kept in the player's browser, with that player's progress, score and
 - There is no rate limiting yet, so someone could skew the answer counts. Add a Cloudflare rate limiting rule on `/api/*` before promoting the game widely.
 - Results sent by Save my streak come from the browser, so awards could be faked. They are only shown to the player.
 - A saved link can't be cancelled, and anyone who has it can use it. To remove a saved copy, delete its row from the `saves` table.
+
+## Topics from Wikidata
+
+1. The "Collect topics" action runs `tools/fetch-topics.mjs` and saves raw lists with yearly Wikipedia views to the `topic-data` branch.
+2. `node tools/clean-topics.mjs <topic-data folder> <output folder>` drops wrong answers, fixes names, adds well-known answers Wikidata missed and sets the five rarity tiers. The two easiest tiers are chosen by hand.
+3. The results go into the puzzle maker to be reviewed. Nothing reaches the game until a topic is added to `src/categories.js` and used in an approved puzzle.
