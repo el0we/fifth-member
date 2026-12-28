@@ -39,15 +39,21 @@ async function get(url, init = {}, tries = 4) {
     await wait(1000 * Math.max(Number(r.headers.get('retry-after')) || 0, 5 * i));
   }
 }
+// Two light steps: the query service only finds the items, then the regular API gives their names.
 async function names({ where, links, max }) {
-  const query = `SELECT ?item ?name ?title ?links (GROUP_CONCAT(DISTINCT ?alt; separator="|") AS ?also) WHERE {
-    { SELECT DISTINCT ?item ?links WHERE { ${where} ?item wikibase:sitelinks ?links. FILTER(?links >= ${links}) } ORDER BY DESC(?links) LIMIT ${max} }
-    ?item rdfs:label ?name. FILTER(LANG(?name) = "en")
-    ?page schema:about ?item; schema:isPartOf <https://en.wikipedia.org/>; schema:name ?title.
-    OPTIONAL { ?item skos:altLabel ?alt. FILTER(LANG(?alt) = "en") }
-  } GROUP BY ?item ?name ?title ?links`;
-  const r = await get('https://query.wikidata.org/sparql', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/sparql-results+json' }, body: new URLSearchParams({ query }) });
-  return r.results.bindings.map(b => ({ id: b.item.value.split('/').pop(), name: b.name.value, title: b.title.value, links: Number(b.links.value), also: b.also.value.split('|').filter(Boolean) }));
+  const query = `SELECT DISTINCT ?item ?links WHERE { ${where} ?item wikibase:sitelinks ?links. FILTER(?links >= ${links}) } ORDER BY DESC(?links) LIMIT ${max}`;
+  const r = await get('https://query.wikidata.org/sparql', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/sparql-results+json' }, body: new URLSearchParams({ query }) }, 2);
+  const found = r.results.bindings.map(b => [b.item.value.split('/').pop(), Number(b.links.value)]), out = [];
+  for (let i = 0; i < found.length; i += 50) {
+    const ids = found.slice(i, i + 50), d = await get('https://www.wikidata.org/w/api.php?' + new URLSearchParams({ action: 'wbgetentities', format: 'json', languages: 'en', sitefilter: 'enwiki', props: 'labels|aliases|sitelinks', maxlag: 5, ids: ids.map(x => x[0]).join('|') }));
+    if (d.error) throw new Error(d.error.info);
+    for (const [id, n] of ids) {
+      const e = d.entities[id], title = e?.sitelinks?.enwiki?.title;
+      if (title && e.labels?.en) out.push({ id, name: e.labels.en.value, title, links: n, also: (e.aliases?.en ?? []).map(x => x.value) });
+    }
+    await wait(500);
+  }
+  return out;
 }
 const year = new Date().getFullYear(), month = String(new Date().getMonth() + 1).padStart(2, '0');
 async function views(title) {
@@ -58,15 +64,17 @@ async function views(title) {
 const pick = process.argv.slice(2);
 await mkdir('topic-data', { recursive: true });
 let failed = 0;
+const started = Date.now();
 for (const [id, t] of Object.entries(TOPICS)) {
   if (pick.length && !pick.includes(id)) continue;
+  if (Date.now() - started > 35 * 60e3) { console.log(id, 'skipped: out of time'); continue; }
   try {
     const list = await names(t);
     for (const x of list) { x.views = await views(x.title); await wait(120); }
     list.sort((a, b) => b.views - a.views);
     await writeFile(`topic-data/${id}.json`, '[\n' + list.map(x => JSON.stringify(x)).join(',\n') + '\n]\n');
     console.log(id, list.length);
-  } catch (e) { failed++; console.log(id, 'failed:', e.message); }
+  } catch (e) { failed++; console.log(id, 'failed:', e.message.replace(/\s+/g, ' ').slice(0, 160)); }
   await wait(3000);
 }
 if (failed === (pick.length || Object.keys(TOPICS).length)) process.exit(1);
