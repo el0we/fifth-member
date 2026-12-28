@@ -45,7 +45,10 @@ async function names({ where, links, max }) {
   const r = await get('https://query.wikidata.org/sparql', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', accept: 'application/sparql-results+json' }, body: new URLSearchParams({ query }) }, 2);
   const found = r.results.bindings.map(b => [b.item.value.split('/').pop(), Number(b.links.value)]), out = [];
   for (let i = 0; i < found.length; i += 50) {
-    const ids = found.slice(i, i + 50), d = await get('https://www.wikidata.org/w/api.php?' + new URLSearchParams({ action: 'wbgetentities', format: 'json', languages: 'en', sitefilter: 'enwiki', props: 'labels|aliases|sitelinks', maxlag: 5, ids: ids.map(x => x[0]).join('|') }));
+    const ids = found.slice(i, i + 50), url = 'https://www.wikidata.org/w/api.php?' + new URLSearchParams({ action: 'wbgetentities', format: 'json', languages: 'en', sitefilter: 'enwiki', props: 'labels|aliases|sitelinks', maxlag: 5, ids: ids.map(x => x[0]).join('|') });
+    let d = await get(url);
+    // maxlag means their servers are behind. Wait until they catch up.
+    for (let n = 0; d.error?.code === 'maxlag' && n < 30; n++) { await wait(10000); d = await get(url); }
     if (d.error) throw new Error(d.error.info);
     for (const [id, n] of ids) {
       const e = d.entities[id], title = e?.sitelinks?.enwiki?.title;
