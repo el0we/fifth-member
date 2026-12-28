@@ -55,7 +55,7 @@ Players can open any earlier day from the menu. Those games send `past: true`: t
 
 ## Test version
 
-`/try` is a trial of the next rules: four groups, and matching one starts a 30-second clock to name a single rare fifth, with a free hint. `/try/?twist` adds a condition to each fifth, revealed when the clock starts. It uses the puzzles in `TRIALS`, saves no plays or answers, and isn't linked from the game. Feedback sent there starts with `[Test version]` on the stats page. Its files are `public/try/`, `src/try.js` and `src/twist.js`.
+`/try` is a trial of the next rules: four groups, and matching one starts a 30-second clock to name a single rare fifth, with a free hint. `/try/?twist` adds a condition to each fifth, revealed when the clock starts. It uses the seven puzzles in `TRIALS`, a week that gets harder from Monday to Sunday with one to three topics from `src/abstract.js` each. It saves no plays, only refused answers (they show on the stats page), and isn't linked from the game. Feedback sent there starts with `[Test version]` on the stats page. Its files are `public/try/`, `src/try.js` and `src/twist.js`.
 
 ## Stats page
 

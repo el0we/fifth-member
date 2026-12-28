@@ -62,7 +62,11 @@ async function api(request, env, ctx, path, params) {
   if (request.method !== 'POST') return fail('Not found', 404);
   let b;
   try { b = await request.json(); } catch { return fail('Bad request'); }
-  if (path.startsWith('try/')) { const r = trial(path.slice(4), b); return r ? json(r) : fail('Not found', 404); }
+  if (path.startsWith('try/')) {
+    const r = trial(path.slice(4), b);
+    if (r?.refused) quietly(env, ctx, () => saveReject(env.DB, now, r.refused, b.answer)); // shows what the test topics are missing
+    return r ? json(r) : fail('Not found', 404);
+  }
   if (path === 'feedback') {
     const text = typeof b?.text === 'string' ? b.text.trim().slice(0, 1000) : '';
     if (!text) return fail('Write something first.');

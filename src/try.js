@@ -1,5 +1,5 @@
 // The test version at /try: four groups. Matching a group starts a 30-second clock to name one rare fifth.
-// It has its own puzzles and saves nothing, so it can't affect the live game.
+// It has its own puzzles and saves only refused answers (see index.js), so it can't affect the live game.
 // With twist: true, each fifth also has a condition that is revealed when its clock starts.
 import { TRIALS } from './puzzles.js';
 import { norm, puzzleFor, cardsFor, matchGroup, judge, score } from './game.js';
@@ -25,7 +25,7 @@ export function trial(path, b) {
   if (path === 'clue') return { clue: clue(day, b.group, twisted) };
   if (path === 'fifth') {
     const pick = judge(day, b.group, b.answer ?? '', b.late === true), t = twists[b.group];
-    if (pick.error) return { ok: false, message: pick.error.replace('today’s', 'the'), maybe: pick.maybe };
+    if (pick.error) return { ok: false, message: pick.error.replace('today’s', 'the'), maybe: pick.maybe, refused: pick.rejected ? groups[b.group].id : undefined };
     if (t && !t.fits(norm(pick.name))) return { ok: false, message: `${pick.name} ${t.miss}. Try another.` };
     return { ok: true, name: pick.name, ...score(pick.tier) };
   }

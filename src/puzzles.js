@@ -25,11 +25,13 @@ export const PUZZLES = [
   { philosophers: ['Kant', 'Marx', 'Locke', 'Bacon'], greek: ['Gamma', 'Sigma', 'Theta', 'Delta'], nato: ['Foxtrot', 'Echo', 'Kilo', 'Whiskey'], countries: ['Cuba', 'Jordan', 'India', 'Ireland'] },
 ];
 
-// Only for the test version at /try.
+// Only for the test version at /try: a week that gets harder, Monday to Sunday. Not live until approved.
 export const TRIALS = [
-  { presidents: ['Lincoln', 'Madison', 'Jackson', 'Reagan'], states: ['Texas', 'Oregon', 'Idaho', 'Vermont'], capitals: ['Denver', 'Boston', 'Columbus', 'Topeka'], dogs: ['Collie', 'Boxer', 'Dalmatian', 'Husky'] },
-  { elements: ['Silver', 'Mercury', 'Carbon', 'Krypton'], romans: ['Venus', 'Mars', 'Pluto', 'Diana'], parks: ['Zion', 'Arches', 'Yosemite', 'Badlands'], cheeses: ['Brie', 'Swiss', 'Cheddar', 'Feta'] },
-  { myth: ['Zeus', 'Athena', 'Achilles', 'Medusa'], constellations: ['Orion', 'Pegasus', 'Leo', 'Gemini'], greek: ['Alpha', 'Omega', 'Delta', 'Sigma'], nato: ['Echo', 'Tango', 'Bravo', 'Zulu'] },
-  { typesofnut_2764: ['Almond', 'Cashew', 'Walnut', 'Pecan'], painters: ['Picasso', 'Warhol', 'Monet', 'Van Gogh'], bones: ['Femur', 'Skull', 'Rib', 'Pelvis'], moons: ['Titan', 'Europa', 'Phobos', 'Atlas'] },
-  { shakespeare: ['Romeo', 'Hamlet', 'Macbeth', 'Othello'], nato: ['Oscar', 'Victor', 'Whiskey', 'Foxtrot'], scientists: ['Newton', 'Darwin', 'Einstein', 'Tesla'], dogs: ['Pug', 'Corgi', 'Greyhound', 'Chihuahua'] },
+  { withkeys: ['Piano', 'Map', 'Computer', 'Florida'], states: ['Georgia', 'Texas', 'Hawaii', 'Ohio'], countries: ['Japan', 'Egypt', 'Mexico', 'Canada'], instruments: ['Guitar', 'Violin', 'Trumpet', 'Harp'] },
+  { melts: ['Ice', 'Chocolate', 'Candle', 'Snowman'], elements: ['Gold', 'Iron', 'Helium', 'Carbon'], cheeses: ['Cheddar', 'Swiss', 'Brie', 'Gouda'], parks: ['Glacier', 'Zion', 'Arches', 'Yosemite'] },
+  { withteeth: ['Comb', 'Rake', 'Shark', 'Gear'], withstrings: ['Violin', 'Kite', 'Puppet', 'Banjo'], instruments: ['Trumpet', 'Tuba', 'Flute', 'Harmonica'], birds: ['Eagle', 'Owl', 'Crane', 'Swan'] },
+  { shells: ['Turtle', 'Egg', 'Taco', 'Snail'], catching: ['Cold', 'Bus', 'Wave', 'Fish'], typesofnut_2764: ['Almond', 'Pistachio', 'Pecan', 'Walnut'], countries: ['Brazil', 'Turkey', 'Peru', 'Norway'] },
+  { ball: ['Snow', 'Base', 'Foot', 'Cannon'], board: ['Key', 'Skate', 'Score', 'Dash'], withteeth: ['Saw', 'Zipper', 'Vampire', 'Crocodile'], bones: ['Skull', 'Rib', 'Femur', 'Pelvis'] },
+  { withrings: ['Saturn', 'Tree', 'Circus', 'Telephone'], withwings: ['Airplane', 'Angel', 'Hospital', 'Butterfly'], catching: ['Train', 'Thief', 'Flu', 'Ball'], romans: ['Venus', 'Mars', 'Cupid', 'Diana'] },
+  { untouched: ['Promise', 'Record', 'Heart', 'Ice'], melts: ['Butter', 'Popsicle', 'Crayon', 'Wax'], pairs: ['Dice', 'Scissors', 'Skis', 'Socks'], elements: ['Gold', 'Iron', 'Mercury', 'Helium'] },
 ];

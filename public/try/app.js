@@ -1,7 +1,8 @@
 const TIER = ['Everyone says it', 'Well known', 'Nicely done', 'Rare', 'One of a kind'];
 const SIZE = { 0: 150, 10: 150, 30: 190, 50: 240, 75: 310, 100: 430 }, SMALL = { 0: 46, 10: 46, 30: 54, 50: 62, 75: 74, 100: 86 };
 const SECONDS = 30, GROUPS = 4, MAX = 100 + 100 * GROUPS, VIEWS = ['guide', 'board', 'ask', 'res', 'end'];
-const TWIST = new URLSearchParams(location.search).has('twist'), KEY = TWIST ? 'tryTwist' : 'tryOne'; // /try/?twist adds a condition to each fifth
+const TWIST = new URLSearchParams(location.search).has('twist'), KEY = TWIST ? 'tryWeekTwist' : 'tryWeek'; // /try/?twist adds a condition to each fifth
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'], dayName = n => DAYS[n - 1] ?? `Test ${n}`;
 const $ = id => document.getElementById(id), slots = [...document.querySelectorAll('.slot')];
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -25,7 +26,7 @@ function draw() {
   const view = guide ? 'guide' : S.phase;
   document.body.dataset.view = view;
   for (const v of VIEWS) $(v).hidden = v !== view;
-  $('score').textContent = guide ? '' : view === 'end' || !S.solved.length ? `Test ${S.puzzle} of ${S.of}` : `${fifths()} points`;
+  $('score').textContent = guide ? '' : view === 'end' || !S.solved.length ? `${dayName(S.puzzle)} test` : `${fifths()} points`;
   if (view === 'board') {
     slots.forEach((el, i) => {
       const t = S.sel[i];
@@ -51,7 +52,7 @@ function draw() {
       const p = g.pick?.points ?? 0, rare = (S.recap?.[g.group]?.rare ?? []).filter(x => x !== g.pick?.name).slice(0, 2);
       return `<div><i class="${p ? '' : 'none'}" style="--d:${SMALL[p]}px">${esc(p)}</i><div><b>${esc(g.pick?.name ?? 'No fifth')}</b><p>${esc(g.name)}${g.twist ? `, ${esc(g.twist)}` : ''}</p>${p === 100 ? '<p class="r">One of a kind</p>' : rare.length ? `<p class="r">Rarer: ${esc(rare.join(', '))}</p>` : ''}</div></div>`;
     }).join('');
-    $('again').textContent = S.puzzle < S.of ? 'Play the next test puzzle' : 'Start again from the first';
+    $('again').textContent = S.puzzle < S.of ? `Play ${dayName(S.puzzle + 1)}` : 'Start again from Monday';
   }
 }
 
@@ -151,12 +152,12 @@ $('next').onclick = () => {
 };
 async function recap() { if (!S.recap) try { S.recap = await api('recap'); draw(); } catch {} }
 $('again').onclick = () => begin(S.puzzle < S.of ? S.puzzle + 1 : 1);
-$('play').onclick = () => { save('trySeen2', 1); guide = false; draw(); scrollTo(0, 0); };
+$('play').onclick = () => { save('trySeen3', 1); guide = false; draw(); scrollTo(0, 0); };
 $('noteForm').onsubmit = e => {
   e.preventDefault();
   const text = $('text').value.trim();
   if (!text) { $('noteMsg').textContent = 'Write something first.'; return; }
-  send(async () => { await post('feedback', { text: `[Test version${TWIST ? ' with twist' : ''}] ${text}` }); $('text').value = ''; $('noteMsg').textContent = 'Sent. Thank you!'; }, t => { $('noteMsg').textContent = t; });
+  send(async () => { await post('feedback', { text: `[Test version${TWIST ? ' with twist' : ''}, ${dayName(S.puzzle)}] ${text}` }); $('text').value = ''; $('noteMsg').textContent = 'Sent. Thank you!'; }, t => { $('noteMsg').textContent = t; });
 };
 
 async function begin(n) {
@@ -167,5 +168,5 @@ async function begin(n) {
   }, t => { if (S) $('noteMsg').textContent = t; else { $('board').hidden = false; $('say').textContent = 'Couldn’t load the puzzle. Reload to try again.'; } });
 }
 const old = load(KEY, null);
-guide = !load('trySeen2', 0);
+guide = !load('trySeen3', 0);
 if (old?.cards?.length === GROUPS * 4 && old.solved) { S = old; draw(); tick(); countDown(); if (S.phase === 'end') recap(); } else begin(1);

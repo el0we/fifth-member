@@ -1,8 +1,10 @@
+import { ABSTRACT } from './abstract.js';
 // Each category is its full answer list in five tiers, from obvious to rare.
 // "=" adds an accepted spelling. lastName lets "James K. Polk" match "Polk".
 // drop removes extra words, as in "Zion National Park".
 // Any four names from a list can go in a puzzle; the rest become the valid fifths.
 export const CATEGORIES = {
+  ...ABSTRACT, // topics about a shared trait or word
   presidents: { name: 'US presidents', lastName: true, tiers: [
     'Washington|Lincoln|Obama|Trump|Biden|Kennedy=JFK',
     'Jefferson|Adams|Clinton|Bush|Reagan|Nixon|Roosevelt=FDR|Jackson|Ford|Grant',

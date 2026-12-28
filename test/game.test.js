@@ -126,3 +126,13 @@ test('every listed spelling is accepted as itself', () => {
     for (const line of CATEGORIES[g.id].tiers) for (const e of line.split('|')) { const [name, ...more] = e.split('='); if (!board.has(norm(name))) for (const f of [name, ...more]) assert.equal(judge(d, i, f).name, name, `${g.id}: ${f}`); }
   });
 });
+
+test('abstract topics accept every listed answer, with or without the extra word', () => {
+  TRIALS.forEach((p, n) => puzzleFor(-n - 1).forEach((g, i) => {
+    const board = new Set(cardsFor(-n - 1).map(norm));
+    for (const line of CATEGORIES[g.id].tiers) for (const e of line.split('|')) { const [name, ...more] = e.split('='); if (!board.has(norm(name))) for (const f of [name, ...more]) assert.equal(judge(-n - 1, i, f).name, name, `${g.id}: ${f}`); }
+  }));
+  const ask = (n, id, text) => judge(-n, puzzleFor(-n).findIndex(g => g.id === id), text);
+  for (const [n, id, typed, name] of [[5, 'ball', 'basketball', 'Basket'], [5, 'board', 'surf board', 'Surf'], [7, 'pairs', 'a pair of shoes', 'Shoes'], [6, 'catching', 'the flu bug', undefined], [5, 'withteeth', 'dogs', 'Dog']]) assert.equal(ask(n, id, typed).name, name, typed);
+  assert.equal(trial('fifth', { puzzle: 5, group: 2, answer: 'table' }).refused, 'withteeth');
+});
