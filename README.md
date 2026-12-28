@@ -70,6 +70,8 @@ If the game moves to another domain, update `routes` in `wrangler.jsonc` and add
 
 ## What is stored
 
+`/about` and `/privacy` describe this to players. Update `public/privacy.html` whenever it changes.
+
 A random ID kept in the player's browser, with that player's progress, score and valid answers for each day. Rejected answers are stored without the ID and deleted after 30 days. Feedback messages are stored without the ID and kept until you delete them from the `feedback` table. For players who create a saved link, their daily scores, awards data and last finished game, kept until you delete them. No names, emails or IP addresses.
 
 ## Known limits

@@ -358,6 +358,7 @@ async function start() {
     if (S.phase === 'end') countDay();
     draw(); tick(); countDown(); if (S.phase === 'end') recap();
     if (incoming && incoming !== player) bring(); else sync();
+    if (location.hash === '#feedback') { history.replaceState(null, '', location.pathname); if (S.phase !== 'ask' && S.phase !== 'res') show('note'); }
   } catch (e) { $('say').textContent = 'Couldn’t load today’s puzzle. Reload to try again.'; }
 }
 start();
