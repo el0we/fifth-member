@@ -1,0 +1,32 @@
+# Collects raw topic lists and saves them on the topic-data branch. Run it from the Actions tab.
+name: Collect topics
+on:
+  workflow_dispatch:
+    inputs:
+      topics: { description: 'Topic ids separated by spaces. Empty means all.', required: false, default: '' }
+  push:
+    branches: [main]
+    paths: [tools/fetch-topics.mjs]
+permissions:
+  contents: write
+concurrency: topics
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tools/fetch-topics.mjs $TOPICS
+        env: { TOPICS: "${{ inputs.topics }}" }
+      - name: Save to the topic-data branch
+        run: |
+          mkdir /tmp/out && cp -r topic-data /tmp/out/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch origin topic-data; then git checkout -f -B topic-data FETCH_HEAD; else git checkout --orphan topic-data; git rm -rfq .; fi
+          mkdir -p topic-data && cp /tmp/out/topic-data/*.json topic-data/
+          git add topic-data
+          git diff --cached --quiet || git commit -m "[skip ci] Topic data"
+          git push origin topic-data
